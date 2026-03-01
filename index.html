@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#BD988D">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Sinóptica">
+    <meta name="application-name" content="Sinóptica">
+    <meta name="description" content="Tu mapa de vida: organizá áreas, proyectos y tareas con claridad">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="msapplication-TileColor" content="#BD988D">
+    <meta name="msapplication-TileImage" content="icon-144.png">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+    <title>Sinóptica</title>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" rel="stylesheet">
+    <link href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css" rel="stylesheet">
+    <link href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #BD988D;
+            --primary-dark: #5C3D33;
+            --primary-light: #E2C3BA;
+            --primary-highlight: #F5E6E0;
+            --bg: #F5F3F2;
+            --text: #111111;
+            --text-muted: #6B6563;
+            --border: #D9D1CD;
+            --border-strong: #C4B8B2;
+            --success: #5C8A55;
+            --warning: #C48A50;
+            --error: #B85A50;
+            --upcoming: #E08050;
+            --upcoming-bg: #FFF3EC;
+            --upcoming-border: #E8AD86;
+            --font-display: 'Cormorant Garamond', serif;
+            --font-body: 'Inter', sans-serif;
+            --font-hand: 'Caveat', cursive;
+            --nav-height: 70px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100dvh; line-height: 1.5; font-size: 15px; }
+        .app { display: flex; flex-direction: column; height: 100dvh; }
+        
+        .header { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); }
+        .logo { font-family: var(--font-hand); font-size: 30px; font-weight: 600; color: var(--primary-dark); letter-spacing: 0.5px; }
+        .header-btn { width: 40px; height: 40px; border: none; background: var(--primary-highlight); border-radius: 12px; font-size: 18px; cursor: pointer; }
+        
+        .main { flex: 1; overflow: hidden; position: relative; }
+        .view { position: absolute; inset: 0; padding: 20px; overflow-y: auto; padding-bottom: calc(var(--nav-height) + 80px); opacity: 0; visibility: hidden; transition: opacity 0.3s; }
+        .view.active { opacity: 1; visibility: visible; }
+        
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-height); background: white; border-top: 2px solid var(--border); display: flex; justify-content: space-around; align-items: center; padding-bottom: env(safe-area-inset-bottom); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; border: none; background: none; color: var(--text-muted); font-family: var(--font-body); font-size: 22px; cursor: pointer; border-radius: 12px; }
+        .nav-item span { font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }
+        .nav-item i { font-size: 22px; }
+        .nav-item.active { color: var(--primary-dark); background: var(--primary-highlight); font-weight: 700; }
+        
+        .fab { position: fixed; bottom: calc(var(--nav-height) + 20px); right: 20px; width: 56px; height: 56px; border-radius: 16px; border: none; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: white; font-size: 28px; cursor: pointer; box-shadow: 0 4px 12px rgba(109,72,62,0.3); }
+        
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.3s; }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content { position: absolute; bottom: 0; left: 0; right: 0; background: var(--bg); border-radius: 24px 24px 0 0; padding: 24px 20px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); max-height: 85vh; overflow-y: auto; transform: translateY(100%); transition: transform 0.3s; }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .modal-title { font-family: var(--font-display); font-size: 26px; font-weight: 600; color: var(--primary-dark); text-align: center; margin-bottom: 20px; }
+        
+        .toast { position: fixed; bottom: calc(var(--nav-height) + 80px); left: 20px; right: 20px; background: var(--text); color: white; padding: 14px 20px; border-radius: 12px; text-align: center; transform: translateY(100px); opacity: 0; transition: all 0.3s; z-index: 2000; }
+        .toast.active { transform: translateY(0); opacity: 1; }
+        
+        .form-group { margin-bottom: 18px; }
+        .form-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+        .form-input { width: 100%; padding: 14px 16px; border: 2px solid var(--border); border-radius: 12px; font-size: 16px; font-family: var(--font-body); background: white; color: var(--text); }
+        .form-input:focus { outline: none; border-color: var(--primary); }
+        textarea.form-input { resize: vertical; min-height: 80px; }
+        
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: var(--font-body); }
+        .btn-primary { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: white; }
+        .btn-secondary { background: var(--primary-highlight); color: var(--primary-dark); }
+        .btn-row { display: flex; gap: 12px; margin-top: 20px; }
+        .btn-row .btn { flex: 1; }
+        
+        .card { background: white; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(80,50,40,0.08); cursor: pointer; border: 1px solid var(--border); }
+        .section-title { font-family: var(--font-display); font-size: 26px; font-weight: 600; color: var(--primary-dark); margin-bottom: 18px; letter-spacing: -0.3px; }
+        
+        .empty { text-align: center; padding: 60px 20px; }
+        .empty-icon { font-size: 64px; margin-bottom: 16px; }
+        .empty h3 { font-family: var(--font-display); font-size: 24px; font-weight: 600; color: var(--primary-dark); margin-bottom: 10px; }
+        .empty p { color: var(--text-muted); margin-bottom: 20px; font-size: 15px; }
+        
+        .areas-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .area-card { background: white; border-radius: 16px; padding: 20px 16px; text-align: center; position: relative; overflow: hidden; border: 1px solid var(--border); }
+        .area-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--area-color); }
+        .area-icon { font-size: 32px; margin-bottom: 8px; }
+        .area-name { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--text); }
+        .area-count { font-size: 13px; color: var(--text-muted); margin-top: 6px; font-weight: 500; }
+        .area-card-add { border: 2px dashed var(--border); background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 120px; color: var(--text-muted); }
+        .area-card-add::before { display: none; }
+        
+        .task-card { display: flex; gap: 12px; align-items: flex-start; border-left: 4px solid transparent; }
+        .task-card.urgent { 
+            border-left-color: var(--error); 
+            background: linear-gradient(135deg, white 0%, #FFF5F3 100%) !important;
+        }
+        .task-card.urgent .task-title::before { 
+            content: ''; display: inline-block; width: 8px; height: 8px; 
+            border-radius: 50%; background: var(--error); margin-right: 6px; 
+            vertical-align: middle; animation: pulse-urgent 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse-urgent {
+            0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+        }
+        .task-card.urgent .task-checkbox { border-color: var(--error); }
+        .task-card.completed { opacity: 0.45; }
+        .task-card.completed .task-title { text-decoration: line-through; color: var(--text-muted); }
+        .task-card.completed .task-title::before { display: none; }
+        .task-card.completed.urgent { background: white !important; }
+        .task-checkbox { width: 26px; height: 26px; border: 2.5px solid var(--border-strong); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+        .task-checkbox.checked { background: var(--success); border-color: var(--success); color: white; font-weight: 700; }
+        .task-content { flex: 1; }
+        .task-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--text); line-height: 1.4; }
+        .task-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+        .task-tag { font-size: 12px; padding: 3px 10px; border-radius: 6px; background: var(--primary-highlight); color: var(--primary-dark); font-weight: 500; }
+        .task-tag.time-tag { background: #E6F0E6; color: var(--success); font-weight: 600; }
+        .task-tag.urgent-tag { background: #FDECEB; color: var(--error); font-weight: 700; border: 1px solid #F0C4BF; }
+        
+        .selector { display: flex; flex-wrap: wrap; gap: 8px; }
+        .selector-item { width: 46px; height: 46px; border: 2px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; background: white; }
+        .selector-item.selected { border-color: var(--primary); background: var(--primary-highlight); }
+        
+        /* Icon picker */
+        .icon-picker-search { 
+            width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 10px; 
+            font-size: 14px; font-family: var(--font-body); margin-bottom: 10px; background: white;
+        }
+        .icon-picker-search:focus { outline: none; border-color: var(--primary); }
+        .icon-picker-search::placeholder { color: var(--border-strong); }
+        .icon-picker-grid { 
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; 
+            max-height: 200px; overflow-y: auto; padding: 4px 0;
+            scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+        }
+        .icon-picker-grid::-webkit-scrollbar { width: 5px; }
+        .icon-picker-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        .icon-pick-item { 
+            width: 100%; aspect-ratio: 1; border: 2px solid var(--border); border-radius: 10px; 
+            display: flex; align-items: center; justify-content: center; font-size: 22px; 
+            cursor: pointer; background: white; transition: all 0.15s;
+        }
+        .icon-pick-item:hover { border-color: var(--primary-light); background: #FAFAFA; }
+        .icon-pick-item.selected { border-color: var(--primary); background: var(--primary-highlight); transform: scale(1.05); }
+        .icon-picker-empty { 
+            grid-column: 1 / -1; text-align: center; padding: 20px; 
+            color: var(--text-muted); font-size: 13px; 
+        }
+        .color-item { width: 38px; height: 38px; border-radius: 10px; border: 3px solid transparent; }
+        .color-item.selected { border-color: var(--text); }
+        
+        .month-selector { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 20px; }
+        .month-item { flex: 0 0 90px; padding: 12px; text-align: center; background: white; border-radius: 12px; border: 2px solid transparent; cursor: pointer; }
+        .month-item.active { background: var(--primary); color: white; }
+        .month-item.current { border-color: var(--primary); }
+        .month-name { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+        .month-year { font-size: 11px; opacity: 0.6; margin-top: 2px; font-weight: 500; }
+        
+        .focus-progress { background: var(--primary-highlight); border-radius: 16px; padding: 20px; margin-bottom: 24px; text-align: center; }
+        .focus-bar { height: 8px; background: var(--border); border-radius: 4px; margin-bottom: 10px; overflow: hidden; }
+        .focus-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--success)); border-radius: 4px; transition: width 0.3s; }
+        .focus-text { font-family: var(--font-hand); font-size: 20px; color: var(--primary-dark); font-weight: 600; }
+        
+        #view-map { padding: 0; overflow: hidden; }
+        .map-svg { width: 100%; height: 100%; }
+        .map-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; text-align: center; }
+        
+        .detail-back { display: flex; align-items: center; gap: 8px; color: var(--primary-dark); margin-bottom: 20px; cursor: pointer; font-weight: 600; font-size: 15px; }
+        .detail-header { margin-bottom: 24px; }
+        .detail-icon { font-size: 48px; margin-bottom: 12px; }
+        .detail-title { font-family: var(--font-display); font-size: 30px; font-weight: 600; color: var(--primary-dark); }
+        .detail-section { margin-bottom: 28px; }
+        .detail-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
+        .detail-section-title { font-family: var(--font-hand); font-size: 22px; color: var(--primary-dark); }
+        .detail-add { color: var(--primary-dark); background: none; border: none; font-size: 14px; cursor: pointer; font-weight: 600; }
+        
+        .settings-item { background: white; padding: 16px; border-radius: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-weight: 500; border: 1px solid var(--border); }
+        .settings-item.danger { color: var(--error); cursor: pointer; font-weight: 600; }
+        
+        .recurrence-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+        .recurrence-option { padding: 10px; border: 2px solid var(--border); border-radius: 10px; text-align: center; cursor: pointer; font-size: 14px; background: white; transition: all 0.2s; font-weight: 500; }
+        .recurrence-option.selected { border-color: var(--primary-dark); background: var(--primary-highlight); color: var(--primary-dark); font-weight: 700; }
+        .recurrence-option:hover { border-color: var(--primary-light); }
+        
+        .day-selector { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .day-btn { width: 40px; height: 40px; border: 2px solid var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; cursor: pointer; background: white; }
+        .day-btn.selected { border-color: var(--primary); background: var(--primary); color: white; }
+        
+        .recurrence-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--warning); color: white; font-size: 11px; font-weight: 700; margin-left: 6px; }
+        
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 20px; }
+        .calendar-header { text-align: center; font-size: 12px; font-weight: 700; color: var(--text-muted); padding: 8px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+        .calendar-day { background: white; border-radius: 8px; padding: 5px 4px; min-height: 90px; position: relative; cursor: pointer; border: 1.5px solid var(--border); transition: all 0.2s; overflow: hidden; }
+        .calendar-day:hover { border-color: var(--primary); }
+        .calendar-day.other-month { opacity: 0.3; min-height: 50px; }
+        .calendar-day.today { border-color: var(--primary); background: var(--primary-highlight); }
+        .calendar-day.has-tasks { background: white; }
+        .calendar-day.holiday { background: #FFF8F8; }
+        
+        .calendar-task-list { margin-top: 2px; }
+        .calendar-task-item { 
+            font-size: 8px; line-height: 1.25; padding: 1px 3px; margin-bottom: 1px;
+            border-radius: 3px; background: var(--primary-highlight); color: var(--primary-dark);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            font-weight: 500; display: block;
+        }
+        .calendar-task-item.urgent-item { 
+            background: #FDECEB; color: var(--error); font-weight: 700;
+        }
+        .calendar-task-more {
+            font-size: 8px; color: var(--text-muted); font-weight: 600;
+            padding: 0 3px; margin-top: 1px;
+        }
+        
+        /* Días próximos (próximos 3 días) con tareas */
+        .calendar-day.upcoming-tasks { 
+            background: var(--upcoming-bg); 
+            border-color: var(--upcoming-border); 
+            box-shadow: 0 0 0 1px var(--upcoming-border), inset 0 0 8px rgba(232,168,124,0.15);
+        }
+        .calendar-day.upcoming-tasks .calendar-day-number { color: #B5703C; font-weight: 700; }
+        .calendar-day.upcoming-tasks .calendar-tasks-count { background: var(--upcoming); color: white; }
+        .calendar-day.upcoming-tasks.today { border-color: var(--primary); background: linear-gradient(135deg, var(--primary-highlight) 0%, var(--upcoming-bg) 100%); }
+        
+        /* Indicador de alerta en el día */
+        .calendar-upcoming-dot { 
+            position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; 
+            background: var(--upcoming); 
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.3); }
+        }
+        
+        .calendar-day-number { font-size: 15px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+        .calendar-day.today .calendar-day-number { color: var(--primary-dark); }
+        .calendar-task-dots { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 4px; }
+        .calendar-task-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+        .calendar-holiday-name { font-size: 9px; color: var(--error); font-weight: 700; line-height: 1.2; margin-top: 2px; }
+        .calendar-tasks-count { position: absolute; bottom: 4px; right: 4px; font-size: 11px; font-weight: 700; color: var(--primary-dark); background: var(--primary-highlight); padding: 2px 7px; border-radius: 6px; }
+        
+        /* Leyenda del calendario */
+        .calendar-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; padding: 12px 16px; background: white; border-radius: 12px; }
+        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); font-weight: 500; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
+        .legend-dot.today { background: var(--primary-highlight); border: 2px solid var(--primary); }
+        .legend-dot.upcoming { background: var(--upcoming-bg); border: 2px solid var(--upcoming-border); }
+        .legend-dot.has-tasks { background: linear-gradient(to bottom, white 50%, var(--primary-highlight) 100%); border: 1px solid var(--border); }
+        .legend-dot.holiday-l { background: #FFE5E5; border: 1px solid #FFCCCC; }
+        
+        /* Proyecto: sección de importancia */
+        .project-why { 
+            background: linear-gradient(135deg, #FFF8F0 0%, #FFF3EC 100%); 
+            border-radius: 14px; padding: 16px; margin-bottom: 20px; 
+            border-left: 4px solid var(--warning); 
+        }
+        .project-why-label { 
+            font-family: var(--font-hand); font-size: 18px; color: var(--warning); font-weight: 600;
+            margin-bottom: 8px; display: flex; align-items: center; gap: 6px; 
+        }
+        .project-why-text { font-size: 14px; color: var(--text); line-height: 1.6; }
+        .project-why-edit { 
+            background: none; border: none; color: var(--warning); font-size: 12px; 
+            cursor: pointer; margin-top: 8px; text-decoration: underline; 
+        }
+        .project-why-empty { 
+            font-style: italic; color: var(--text-muted); font-size: 14px; cursor: pointer;
+        }
+        
+        /* Barra de progreso del proyecto */
+        .project-progress { 
+            background: white; border-radius: 14px; padding: 16px; margin-bottom: 20px; 
+            box-shadow: 0 1px 3px rgba(109,72,62,0.06); 
+        }
+        .project-progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .project-progress-label { font-family: var(--font-hand); font-size: 20px; color: var(--primary-dark); font-weight: 600; }
+        .project-progress-pct { font-size: 26px; font-weight: 700; color: var(--success); font-family: var(--font-display); }
+        .project-progress-bar { height: 12px; background: var(--border); border-radius: 6px; overflow: hidden; }
+        .project-progress-fill { 
+            height: 100%; border-radius: 5px; transition: width 0.5s ease; 
+            background: linear-gradient(90deg, var(--warning), var(--success)); 
+        }
+        .project-progress-fill.complete { background: linear-gradient(90deg, var(--success), #5B8A56); }
+        .project-progress-stats { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: var(--text-muted); font-weight: 500; }
+        
+        /* Drag & drop reorder */
+        .sortable-task { position: relative; transition: transform 0.2s ease, box-shadow 0.2s ease; touch-action: none; user-select: none; padding-left: 36px !important; }
+        .sortable-task .drag-handle { 
+            position: absolute; left: -4px; top: 50%; transform: translateY(-50%); 
+            width: 28px; height: 36px; display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted); font-size: 18px; cursor: grab; opacity: 0.5; transition: opacity 0.2s;
+        }
+        .sortable-task:hover .drag-handle, .sortable-task:active .drag-handle { opacity: 1; color: var(--primary-dark); }
+        .sortable-task.dragging { 
+            opacity: 0.9; z-index: 100; 
+            box-shadow: 0 8px 24px rgba(109,72,62,0.2); 
+            transform: scale(1.02); 
+            background: white;
+        }
+        .sortable-task.drag-over-top { border-top: 3px solid var(--primary); }
+        .sortable-task.drag-over-bottom { border-bottom: 3px solid var(--primary); }
+        .sortable-placeholder { 
+            height: 4px; background: var(--primary); border-radius: 2px; 
+            margin: 4px 0; transition: all 0.15s; 
+        }
+        
+        /* Inline task creator */
+        .inline-task-form { 
+            display: flex; gap: 10px; align-items: center; 
+            background: white; border-radius: 14px; padding: 12px 16px; 
+            border: 2px dashed var(--border-strong); margin-top: 8px;
+            transition: border-color 0.2s;
+        }
+        .inline-task-form:focus-within { border-color: var(--primary-dark); border-style: solid; }
+        .inline-task-input { 
+            flex: 1; border: none; outline: none; font-size: 15px; font-weight: 500;
+            font-family: var(--font-body); background: transparent; color: var(--text);
+        }
+        .inline-task-input::placeholder { color: var(--border-strong); font-weight: 500; }
+        .inline-task-btn { 
+            width: 36px; height: 36px; border-radius: 10px; border: none; 
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary)); 
+            color: white; font-size: 20px; cursor: pointer; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .inline-task-btn:disabled { opacity: 0.3; cursor: default; }
+        
+        /* Inline extras row */
+        .inline-extras { 
+            display: flex; gap: 8px; margin-top: 8px; padding: 0 16px; flex-wrap: wrap;
+        }
+        .inline-extra-btn {
+            padding: 6px 12px; border-radius: 8px; border: 1.5px solid var(--border-strong);
+            background: white; font-size: 12px; cursor: pointer; font-family: var(--font-body);
+            color: var(--text-muted); transition: all 0.2s; display: flex; align-items: center; gap: 4px; font-weight: 600;
+        }
+        .inline-extra-btn.active { border-color: var(--error); background: #FFF0EE; color: var(--error); }
+        .inline-date-input, .inline-time-input { 
+            padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--border-strong);
+            font-size: 13px; font-family: var(--font-body); background: white; color: var(--text); font-weight: 500;
+            max-width: 140px;
+        }
+        .inline-date-input:focus, .inline-time-input:focus { outline: none; border-color: var(--primary); }
+        
+        /* Task order number */
+        .task-order { 
+            width: 22px; height: 22px; border-radius: 6px; 
+            background: var(--primary-highlight); color: var(--primary-dark);
+            font-size: 11px; font-weight: 600; display: flex; align-items: center; 
+            justify-content: center; flex-shrink: 0; font-family: var(--font-body);
+        }
+        
+        /* Tarjeta de proyecto en el listado de área */
+        .project-card { background: white; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(80,50,40,0.08); cursor: pointer; border: 1px solid var(--border); }
+        .project-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .project-card-name { font-size: 16px; font-weight: 600; flex: 1; color: var(--text); }
+        .project-card-progress { width: 100%; }
+        .project-card-bar { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
+        .project-card-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--warning), var(--success)); transition: width 0.3s; }
+        .project-card-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--text-muted); font-weight: 500; }
+        
+        /* Celebration overlay */
+        .celebration-overlay {
+            position: fixed; inset: 0; z-index: 3000;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.4s ease;
+        }
+        .celebration-overlay.active { opacity: 1; }
+        .celebration-content {
+            background: white; border-radius: 24px; padding: 40px 32px; text-align: center;
+            max-width: 320px; width: 90%;
+            box-shadow: 0 20px 60px rgba(92,61,51,0.3);
+            animation: celebration-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
+        }
+        @keyframes celebration-pop {
+            from { transform: scale(0.5) translateY(40px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .celebration-emoji { font-size: 72px; margin-bottom: 16px; animation: celebration-bounce 0.6s ease 0.5s both; }
+        @keyframes celebration-bounce {
+            0% { transform: scale(0); } 50% { transform: scale(1.3); } 100% { transform: scale(1); }
+        }
+        .celebration-title {
+            font-family: var(--font-display); font-size: 30px; font-weight: 700;
+            color: var(--primary-dark); margin-bottom: 12px;
+        }
+        .celebration-text { font-size: 16px; color: var(--text); line-height: 1.6; margin-bottom: 8px; }
+        .celebration-text strong { color: var(--primary-dark); }
+        .celebration-sub {
+            font-family: var(--font-hand); font-size: 22px; color: var(--warning);
+            margin-bottom: 24px;
+        }
+        .celebration-btn { width: auto; padding: 14px 40px; font-size: 17px; }
+        
+        /* PWA: Animation for install banner */
+        @keyframes slideUp {
+            from { transform: translateY(80px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        /* PWA: Standalone mode adjustments */
+        @media (display-mode: standalone) {
+            .header { padding-top: max(16px, env(safe-area-inset-top)); }
+            body { overscroll-behavior-y: contain; }
+        }
+        
+        /* PWA: iOS notch support */
+        @supports (padding: env(safe-area-inset-top)) {
+            .header { padding-top: max(16px, env(safe-area-inset-top)); }
+            .bottom-nav { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+        }
+        
+        /* PWA: Splash screen style */
+        .pwa-splash {
+            position: fixed; inset: 0; z-index: 9999;
+            background: linear-gradient(135deg, #F5E6E0 0%, #F5F3F2 50%, #E2C3BA 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        .pwa-splash.fade-out { opacity: 0; pointer-events: none; }
+        .pwa-splash-logo { 
+            font-family: 'Caveat', cursive; font-size: 48px; font-weight: 600; 
+            color: #5C3D33; animation: splashPulse 1.5s ease-in-out infinite;
+        }
+        .pwa-splash-sub { font-family: 'Inter', sans-serif; font-size: 14px; color: #BD988D; margin-top: 8px; }
+        @keyframes splashPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+    <!-- PWA Splash Screen -->
+    <div class="pwa-splash" id="pwa-splash">
+        <div class="pwa-splash-logo">Sinóptica</div>
+        <div class="pwa-splash-sub">Cargando tu mapa...</div>
+    </div>
+    <div class="app">
+        <header class="header">
+            <div class="logo">Sinóptica</div>
+            <button class="header-btn" onclick="app.switchView('settings')"><i class="ph-bold ph-gear-six" style="font-size:20px;color:var(--primary-dark)"></i></button>
+        </header>
+        <main class="main">
+            <div class="view active" id="view-map"></div>
+            <div class="view" id="view-focus"></div>
+            <div class="view" id="view-week"></div>
+            <div class="view" id="view-areas"></div>
+            <div class="view" id="view-projects"></div>
+            <div class="view" id="view-detail"></div>
+            <div class="view" id="view-settings"></div>
+        </main>
+        <nav class="bottom-nav">
+            <button class="nav-item active" onclick="app.switchView('map')"><i class="ph-bold ph-compass-rose"></i><span>Mapa</span></button>
+            <button class="nav-item" onclick="app.switchView('focus')"><i class="ph-bold ph-sun-horizon"></i><span>Hoy</span></button>
+            <button class="nav-item" onclick="app.switchView('week')"><i class="ph-bold ph-calendar-dots"></i><span>Calendario</span></button>
+            <button class="nav-item" onclick="app.switchView('projects')"><i class="ph-bold ph-rocket-launch"></i><span>Proyectos</span></button>
+            <button class="nav-item" onclick="app.switchView('areas')"><i class="ph-bold ph-squares-four"></i><span>Áreas</span></button>
+        </nav>
+        <button class="fab" onclick="app.openAddModal()"><i class="ph-bold ph-plus" style="font-size:26px"></i></button>
+    </div>
+    <div class="modal-overlay" id="modal" onclick="app.closeModal()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div id="modal-body"></div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+<script>
+const app = {
+    data: { areas: [], projects: [], phases: [], tasks: [], settings: { focusLimit: 5 } },
+    currentView: 'map',
+    currentDetail: null,
+    selectedWeekDay: null,
+    selectedMonth: new Date().getMonth(),
+    monthNames: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
+    dayNames: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+    holidays: {
+        '2026-01-01': 'Año Nuevo',
+        '2026-02-16': 'Carnaval',
+        '2026-02-17': 'Carnaval',
+        '2026-03-23': '🌉 Puente turístico',
+        '2026-03-24': 'Día de la Memoria',
+        '2026-04-02': 'Día del Veterano',
+        '2026-04-03': 'Viernes Santo',
+        '2026-05-01': 'Día del Trabajador',
+        '2026-05-25': 'Revolución de Mayo',
+        '2026-06-15': 'Día de Güemes',
+        '2026-06-20': 'Día de la Bandera',
+        '2026-07-09': 'Día de la Independencia',
+        '2026-07-10': '🌉 Puente turístico',
+        '2026-08-17': 'Gral. San Martín',
+        '2026-10-12': 'Diversidad Cultural',
+        '2026-11-20': 'Soberanía Nacional',
+        '2026-12-07': '🌉 Puente turístico',
+        '2026-12-08': 'Inmaculada Concepción',
+        '2026-12-25': 'Navidad'
+    },
+    iconCatalog: [
+        { emoji: '💼', tags: 'trabajo oficina empleo career work office' },
+        { emoji: '💻', tags: 'computadora tecnología tech laptop programación' },
+        { emoji: '📱', tags: 'celular teléfono móvil phone redes' },
+        { emoji: '📚', tags: 'estudio libros educación leer universidad' },
+        { emoji: '🎓', tags: 'universidad graduación estudio academia' },
+        { emoji: '✏️', tags: 'escribir notas creatividad escritura' },
+        { emoji: '🏠', tags: 'hogar casa familia home limpieza' },
+        { emoji: '👨‍👩‍👧‍👦', tags: 'familia hijos padres crianza niños' },
+        { emoji: '👶', tags: 'bebé maternidad paternidad hijos' },
+        { emoji: '❤️', tags: 'amor pareja relación romance' },
+        { emoji: '🤝', tags: 'amigos amistad social relaciones networking' },
+        { emoji: '💪', tags: 'fitness ejercicio gym deporte fuerza salud' },
+        { emoji: '🏃', tags: 'correr running deporte ejercicio cardio' },
+        { emoji: '🧘', tags: 'yoga meditación bienestar mindfulness relax' },
+        { emoji: '🥗', tags: 'nutrición alimentación dieta cocina comida salud' },
+        { emoji: '🍳', tags: 'cocina recetas cocinar gastronomía' },
+        { emoji: '💰', tags: 'finanzas dinero ahorro inversión economía' },
+        { emoji: '📈', tags: 'inversiones bolsa crecimiento negocio finanzas' },
+        { emoji: '🏦', tags: 'banco finanzas ahorro crédito' },
+        { emoji: '🛒', tags: 'compras shopping supermercado consumo' },
+        { emoji: '🎨', tags: 'arte creatividad pintura diseño dibujo' },
+        { emoji: '🎬', tags: 'cine películas entretenimiento video' },
+        { emoji: '🎵', tags: 'música instrumento cantar banda sonido' },
+        { emoji: '📷', tags: 'fotografía fotos cámara imagen' },
+        { emoji: '🌸', tags: 'bienestar autocuidado belleza spa' },
+        { emoji: '💄', tags: 'belleza maquillaje cuidado personal estética' },
+        { emoji: '🧠', tags: 'mente psicología terapia mental salud' },
+        { emoji: '💊', tags: 'salud medicina médico tratamiento' },
+        { emoji: '🌿', tags: 'naturaleza plantas jardín huerta ecología' },
+        { emoji: '🐕', tags: 'mascota perro animal veterinario' },
+        { emoji: '🐱', tags: 'mascota gato animal veterinario' },
+        { emoji: '✈️', tags: 'viajes avión vacaciones turismo aventura' },
+        { emoji: '🗺️', tags: 'viajes explorar mundo destinos' },
+        { emoji: '🚗', tags: 'auto vehículo transporte manejo' },
+        { emoji: '🏗️', tags: 'construcción obra proyecto reforma' },
+        { emoji: '⚖️', tags: 'justicia legal derecho abogado tribunal ley' },
+        { emoji: '📝', tags: 'documentos papeles trámites gestión' },
+        { emoji: '🎯', tags: 'objetivos metas foco propósito' },
+        { emoji: '⭐', tags: 'favoritos importante destacado logros' },
+        { emoji: '🔔', tags: 'recordatorios alertas pendientes' },
+        { emoji: '🗓️', tags: 'agenda calendario planificación organización' },
+        { emoji: '🏆', tags: 'logros éxito premio competencia' },
+        { emoji: '🚀', tags: 'emprendimiento startup proyecto lanzamiento' },
+        { emoji: '🎤', tags: 'presentación conferencia charla oratoria' },
+        { emoji: '📢', tags: 'marketing comunicación redes publicidad marca' },
+        { emoji: '🛠️', tags: 'herramientas reparación mantenimiento' },
+        { emoji: '🧹', tags: 'limpieza hogar orden organización' },
+        { emoji: '👔', tags: 'profesional carrera vestimenta formal' },
+        { emoji: '🌅', tags: 'rutina mañana hábitos despertar' },
+        { emoji: '🌙', tags: 'noche descanso sueño dormir rutina' },
+    ],
+    icons: ['🎬', '💄', '🛒', '👨‍👩‍👧‍👦', '🌸', '💪', '📚', '🎯', '💼', '🎨', '🏠', '✈️'],
+    colors: ['#9B8AA6', '#A6997D', '#8DAEBD', '#BD988D', '#7D9A78', '#D4A574'],
+    selectedIcon: '🎯',
+    selectedColor: '#BD988D',
+
+    init() {
+        const saved = localStorage.getItem('sinoptica');
+        if (saved) this.data = JSON.parse(saved);
+        // Migrar proyectos viejos sin campo "why"
+        this.data.projects.forEach(p => {
+            if (p.why === undefined) p.why = '';
+        });
+        this.render();
+        
+        // PWA: dismiss splash screen
+        setTimeout(() => {
+            const splash = document.getElementById('pwa-splash');
+            if (splash) {
+                splash.classList.add('fade-out');
+                setTimeout(() => splash.remove(), 500);
+            }
+        }, 600);
+    },
+
+    save() { localStorage.setItem('sinoptica', JSON.stringify(this.data)); },
+
+    switchView(view) {
+        this.currentView = view;
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById('view-' + view).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach((n, i) => {
+            n.classList.toggle('active', ['map', 'focus', 'week', 'projects', 'areas'][i] === view);
+        });
+        this.render();
+    },
+
+    render() {
+        const views = { map: () => this.renderMap(), focus: () => this.renderFocus(), week: () => this.renderWeek(), areas: () => this.renderAreas(), projects: () => this.renderProjects(), detail: () => this.renderDetail(), settings: () => this.renderSettings() };
+        views[this.currentView]?.();
+    },
+
+    // === UTILIDADES DE FECHAS ===
+    dateKey(d) { return d.toISOString().split('T')[0]; },
+
+    getUpcomingDateKeys() {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const keys = [];
+        for (let i = 1; i <= 3; i++) {
+            const d = new Date(today);
+            d.setDate(d.getDate() + i);
+            keys.push(this.dateKey(d));
+        }
+        return keys;
+    },
+
+    isUpcomingDate(dateKey) {
+        return this.getUpcomingDateKeys().includes(dateKey);
+    },
+
+    formatDate(str) {
+        const d = new Date(str + 'T00:00:00'), today = new Date(); today.setHours(0, 0, 0, 0);
+        const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+        if (d.getTime() === today.getTime()) return 'Hoy';
+        if (d.getTime() === tomorrow.getTime()) return 'Mañana';
+        return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+    },
+
+    formatTime(time) {
+        if (!time) return '';
+        const [h, m] = time.split(':');
+        const hr = parseInt(h);
+        return `${hr}:${m}`;
+    },
+
+    // === MAPA ===
+    renderMap() {
+        const el = document.getElementById('view-map');
+        if (this.data.areas.length === 0) {
+            el.innerHTML = `<div class="map-empty"><div class="empty-icon"><i class="ph-fill ph-compass-rose" style="font-size:64px;color:var(--primary)"></i></div><h3>Tu mapa te espera</h3><p>Empezá creando tus áreas de vida</p><button class="btn btn-primary" style="width:auto;padding:12px 24px" onclick="app.openAreaForm()">Crear mi primera área</button></div>`;
+            return;
+        }
+        const w = el.offsetWidth || 400, h = el.offsetHeight || 600;
+        const cx = w / 2, cy = h / 2;
+        const areas = this.data.areas;
+        const n = areas.length;
+        
+        // Card dimensions adapt to count
+        let cardW, cardH, fontSize, cRadius;
+        if (n <= 6) { cardW = 96; cardH = 50; fontSize = 15; cRadius = 36; }
+        else if (n <= 10) { cardW = 86; cardH = 44; fontSize = 13; cRadius = 32; }
+        else if (n <= 14) { cardW = 78; cardH = 40; fontSize = 12; cRadius = 28; }
+        else { cardW = 70; cardH = 36; fontSize = 11; cRadius = 24; }
+        
+        // Distribute areas into rings
+        let rings = [];
+        if (n <= 6) {
+            rings = [{ items: areas, radiusFactor: 0.32 }];
+        } else if (n <= 12) {
+            const inner = areas.slice(0, Math.min(5, Math.ceil(n / 2)));
+            const outer = areas.slice(inner.length);
+            rings = [
+                { items: inner, radiusFactor: 0.22 },
+                { items: outer, radiusFactor: 0.40 }
+            ];
+        } else {
+            const ring1 = areas.slice(0, 5);
+            const ring2 = areas.slice(5, 12);
+            const ring3 = areas.slice(12);
+            rings = [
+                { items: ring1, radiusFactor: 0.17 },
+                { items: ring2, radiusFactor: 0.32 },
+                { items: ring3, radiusFactor: 0.45 }
+            ];
+        }
+        
+        // Compute positions ensuring they stay within bounds
+        const padding = cardW / 2 + 8;
+        let svgLines = '';
+        let svgNodes = '';
+        
+        rings.forEach(ring => {
+            const count = ring.items.length;
+            const maxR = Math.min(w / 2 - padding, h / 2 - padding);
+            const r = Math.min(maxR, Math.min(w, h) * ring.radiusFactor);
+            const step = (2 * Math.PI) / count;
+            const offsetAngle = -Math.PI / 2; // start from top
+            
+            ring.items.forEach((area, i) => {
+                const angle = step * i + offsetAngle;
+                let x = cx + Math.cos(angle) * r;
+                let y = cy + Math.sin(angle) * r;
+                
+                // Clamp to viewport with padding
+                x = Math.max(cardW / 2 + 4, Math.min(w - cardW / 2 - 4, x));
+                y = Math.max(cardH / 2 + 4, Math.min(h - cardH / 2 - 4, y));
+                
+                // Line from center circle edge to card edge
+                const dx = x - cx, dy = y - cy;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist > 0) {
+                    const x1 = cx + (dx / dist) * (cRadius + 3);
+                    const y1 = cy + (dy / dist) * (cRadius + 3);
+                    const x2 = x - (dx / dist) * (cardW / 2 - 4);
+                    const y2 = y - (dy / dist) * (cardH / 2 - 4);
+                    svgLines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#D9D1CD" stroke-width="1.5" stroke-dasharray="5,3"/>`;
+                }
+                
+                const pending = this.getAreaTasks(area.id).filter(t => !t.completed).length;
+                const label = area.name.length > 7 ? area.name.slice(0, 7) + '…' : area.name;
+                
+                svgNodes += `<g onclick="app.openDetail('area','${area.id}')" style="cursor:pointer">`;
+                svgNodes += `<rect x="${x - cardW/2}" y="${y - cardH/2}" width="${cardW}" height="${cardH}" rx="10" fill="white" stroke="${area.color}" stroke-width="2.5"/>`;
+                svgNodes += `<text x="${x}" y="${y + fontSize * 0.18}" text-anchor="middle" font-family="Caveat" font-size="${fontSize}" fill="#111111">${area.icon} ${label}</text>`;
+                if (pending > 0) {
+                    const bx = x + cardW / 2 - 6, by = y - cardH / 2 + 2;
+                    svgNodes += `<circle cx="${bx}" cy="${by}" r="9" fill="#6B6563"/><text x="${bx}" y="${by + 4}" text-anchor="middle" font-size="10" font-weight="600" fill="white">${pending}</text>`;
+                }
+                svgNodes += `</g>`;
+            });
+        });
+        
+        // Build SVG: lines → nodes → center
+        let svg = `<svg class="map-svg" viewBox="0 0 ${w} ${h}">`;
+        svg += svgLines;
+        svg += svgNodes;
+        svg += `<circle cx="${cx}" cy="${cy}" r="${cRadius}" fill="#F5E6E0" stroke="#BD988D" stroke-width="3"/>`;
+        svg += `<text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="Caveat" font-size="${cRadius > 30 ? 20 : 16}" fill="#5C3D33">Yo</text>`;
+        el.innerHTML = svg + '</svg>';
+    },
+
+    // === FOCO ===
+    renderFocus() {
+        const el = document.getElementById('view-focus');
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const todayKey = this.dateKey(today);
+        
+        const focus = this.data.tasks.filter(t => t.inFocus && !t.completed).filter(t => {
+            if (!t.dueDate) return true;
+            const todayTasks = this.getTasksForDate(todayKey);
+            return todayTasks.some(tt => tt.id === t.id);
+        });
+        const focusDone = this.data.tasks.filter(t => t.inFocus && t.completed && (t.dueDate === todayKey || !t.dueDate));
+        const allFocus = [...focus, ...focusDone];
+        const done = focusDone.length;
+        const pct = allFocus.length ? Math.round(done / allFocus.length * 100) : 0;
+        const todayFormatted = today.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+        
+        let html = `<div style="text-align:center;margin-bottom:24px">
+            <div style="font-family:var(--font-hand);font-size:18px;color:var(--text-muted)">${todayFormatted}</div>
+            <h1 class="section-title" style="margin:8px 0">Tu día de hoy</h1>
+        </div>
+        <div class="focus-progress">
+            <div class="focus-bar"><div class="focus-fill" style="width:${pct}%"></div></div>
+            <div class="focus-text">${done} de ${allFocus.length} completadas</div>
+        </div>`;
+        
+        if (allFocus.length === 0) {
+            // Suggest today's tasks (including recurring) that are not in focus
+            const todayTasks = this.getTasksForDate(todayKey);
+            const suggestions = todayTasks.filter(t => !t.completed && !t.inFocus).slice(0, 8);
+            
+            html += suggestions.length 
+                ? `<p style="text-align:center;color:var(--text-muted);margin-bottom:16px">Tocá para agregar a tu día:</p>${suggestions.map(t => this.taskCard(t, true)).join('')}` 
+                : `<div class="empty"><div class="empty-icon"><i class="ph-fill ph-sun-horizon" style="font-size:64px;color:var(--primary)"></i></div><h3>Sin tareas para hoy</h3><p style="color:var(--text-muted);margin-top:8px">Agregá tareas con fecha de hoy</p></div>`;
+        } else {
+            // Ordenar: urgentes primero, luego por hora
+            const sorted = [...allFocus].sort((a, b) => {
+                if (a.completed && !b.completed) return 1;
+                if (!a.completed && b.completed) return -1;
+                if (a.isUrgent && !b.isUrgent) return -1;
+                if (!a.isUrgent && b.isUrgent) return 1;
+                if (a.dueTime && b.dueTime) return a.dueTime.localeCompare(b.dueTime);
+                if (a.dueTime) return -1;
+                if (b.dueTime) return 1;
+                return 0;
+            });
+            html += sorted.map(t => this.taskCard(t)).join('');
+        }
+        
+        el.innerHTML = html;
+    },
+
+    toggleFocus(id) {
+        const task = this.data.tasks.find(t => t.id === id);
+        if (!task) return;
+        
+        if (!task.inFocus) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const todayKey = this.dateKey(today);
+            
+            // Check if task appears today (fixed date or recurring)
+            const todayTasks = this.getTasksForDate(todayKey);
+            const isToday = !task.dueDate || todayTasks.some(t => t.id === task.id);
+            
+            if (!isToday) {
+                return this.toast('Solo podés agregar tareas de hoy');
+            }
+            
+            const focusCount = this.data.tasks.filter(t => 
+                t.inFocus && !t.completed
+            ).length;
+            
+            if (focusCount >= this.data.settings.focusLimit) {
+                return this.toast(`Máximo ${this.data.settings.focusLimit} tareas`);
+            }
+        }
+        
+        task.inFocus = !task.inFocus;
+        this.save(); 
+        this.render();
+    },
+
+    // === CALENDARIO ===
+    renderWeek() {
+        const el = document.getElementById('view-week');
+        const currentDate = new Date();
+        const currentMonth = currentDate.getMonth();
+        const currentYear = currentDate.getFullYear();
+        const todayKey = this.dateKey(currentDate);
+        const upcomingKeys = this.getUpcomingDateKeys();
+        
+        let monthsHtml = '';
+        for (let i = 0; i < 12; i++) {
+            const count = this.getMonthTaskCount(i);
+            const isCurrent = (currentYear === 2026 && currentMonth === i);
+            monthsHtml += `<div class="month-item ${i === this.selectedMonth ? 'active' : ''} ${isCurrent ? 'current' : ''}" onclick="app.selectMonth(${i})">
+                <div class="month-name">${this.monthNames[i]}</div>
+                <div class="month-year">2026</div>
+                ${count ? `<div style="font-size:10px;margin-top:4px">${count} tareas</div>` : ''}
+            </div>`;
+        }
+        
+        const year = 2026;
+        const month = this.selectedMonth;
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+        // Convert Sunday=0..Saturday=6 to Monday=0..Sunday=6
+        const jsDay = firstDay.getDay();
+        const startingDayOfWeek = jsDay === 0 ? 6 : jsDay - 1;
+        const daysInMonth = lastDay.getDate();
+        
+        const prevMonthLastDay = new Date(year, month, 0).getDate();
+        const prevMonthDays = startingDayOfWeek;
+        const totalCells = Math.ceil((prevMonthDays + daysInMonth) / 7) * 7;
+        const nextMonthDays = totalCells - (prevMonthDays + daysInMonth);
+        
+        // Leyenda
+        let legendHtml = `<div class="calendar-legend">
+            <div class="legend-item"><div class="legend-dot today"></div>Hoy</div>
+            <div class="legend-item"><div class="legend-dot upcoming"></div>Próximos 3 días</div>
+            <div class="legend-item"><div class="legend-dot has-tasks"></div>Con tareas</div>
+            <div class="legend-item"><div class="legend-dot holiday-l"></div>Feriado</div>
+        </div>`;
+        
+        let calendarHtml = '<div class="calendar-grid">';
+        this.dayNames.forEach(day => {
+            calendarHtml += `<div class="calendar-header">${day}</div>`;
+        });
+        
+        for (let i = prevMonthDays - 1; i >= 0; i--) {
+            const day = prevMonthLastDay - i;
+            calendarHtml += `<div class="calendar-day other-month"><div class="calendar-day-number">${day}</div></div>`;
+        }
+        
+        for (let day = 1; day <= daysInMonth; day++) {
+            const date = new Date(year, month, day);
+            const dateKey = this.dateKey(date);
+            const isToday = dateKey === todayKey;
+            const isHoliday = this.holidays[dateKey];
+            const allDayTasks = this.getTasksForDate(dateKey);
+            const dayTasks = allDayTasks.filter(t => !t.completed);
+            const hasTasks = allDayTasks.length > 0;
+            const isUpcoming = upcomingKeys.includes(dateKey) && dayTasks.length > 0;
+            
+            let classes = 'calendar-day';
+            if (isToday) classes += ' today';
+            if (isUpcoming) classes += ' upcoming-tasks';
+            else if (hasTasks) classes += ' has-tasks';
+            if (isHoliday) classes += ' holiday';
+            
+            // Sort: urgent first, then by time
+            const sortedDayTasks = [...allDayTasks].sort((a, b) => {
+                if (a.isUrgent && !b.isUrgent) return -1;
+                if (!a.isUrgent && b.isUrgent) return 1;
+                if (a.completed && !b.completed) return 1;
+                if (!a.completed && b.completed) return -1;
+                return 0;
+            });
+            const showTasks = sortedDayTasks.slice(0, 3);
+            const remaining = allDayTasks.length - 3;
+            
+            let taskListHtml = '';
+            if (hasTasks) {
+                taskListHtml = '<div class="calendar-task-list">';
+                showTasks.forEach(t => {
+                    const cls = t.isUrgent && !t.completed ? 'calendar-task-item urgent-item' : 'calendar-task-item';
+                    const label = t.completed ? `<s>${t.title}</s>` : t.title;
+                    taskListHtml += `<span class="${cls}">${label}</span>`;
+                });
+                if (remaining > 0) taskListHtml += `<span class="calendar-task-more">+${remaining} más</span>`;
+                taskListHtml += '</div>';
+            }
+            
+            calendarHtml += `<div class="${classes}" onclick="app.openDayDetail('${dateKey}')">
+                <div class="calendar-day-number">${day}</div>
+                ${isUpcoming ? '<div class="calendar-upcoming-dot"></div>' : ''}
+                ${isHoliday ? `<div class="calendar-holiday-name">${isHoliday}</div>` : ''}
+                ${taskListHtml}
+            </div>`;
+        }
+        
+        for (let day = 1; day <= nextMonthDays; day++) {
+            calendarHtml += `<div class="calendar-day other-month"><div class="calendar-day-number">${day}</div></div>`;
+        }
+        
+        calendarHtml += '</div>';
+        
+        el.innerHTML = `<h1 class="section-title">${this.monthNames[this.selectedMonth]} 2026</h1>
+                        <div class="month-selector" id="month-selector">${monthsHtml}</div>
+                        ${legendHtml}
+                        ${calendarHtml}`;
+        // Auto-scroll to active month
+        setTimeout(() => {
+            const active = document.querySelector('#month-selector .month-item.active');
+            if (active) active.scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' });
+        }, 50);
+    },
+
+    openDayDetail(dateKey) {
+        const tasks = this.getTasksForDate(dateKey);
+        const date = new Date(dateKey + 'T00:00:00');
+        const dateFormatted = date.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+        const holiday = this.holidays[dateKey];
+        const isUpcoming = this.isUpcomingDate(dateKey);
+        const pendingCount = tasks.filter(t => !t.completed).length;
+        
+        let html = `<h2 class="modal-title">${dateFormatted}</h2>
+                    ${holiday ? `<p style="text-align:center;color:var(--error);font-weight:600;margin-bottom:16px">🎉 ${holiday}</p>` : ''}
+                    ${isUpcoming && pendingCount > 0 ? `<div style="background:var(--upcoming-bg);border:1px solid var(--upcoming-border);border-radius:12px;padding:12px;text-align:center;margin-bottom:16px;font-size:13px;color:#B5703C">⏰ <strong>${pendingCount} tarea${pendingCount > 1 ? 's' : ''} pendiente${pendingCount > 1 ? 's' : ''}</strong> en los próximos 3 días</div>` : ''}`;
+        
+        if (tasks.length === 0) {
+            html += `<div style="text-align:center;padding:40px 20px">
+                        <div style="font-size:48px;margin-bottom:12px"><i class="ph-fill ph-calendar-blank" style="color:var(--primary)"></i></div>
+                        <p style="color:var(--text-muted)">Sin tareas para este día</p>
+                    </div>`;
+        } else {
+            // Ordenar por hora
+            const sorted = [...tasks].sort((a, b) => {
+                if (a.dueTime && b.dueTime) return a.dueTime.localeCompare(b.dueTime);
+                if (a.dueTime) return -1;
+                if (b.dueTime) return 1;
+                return 0;
+            });
+            html += sorted.map(t => this.taskCard(t)).join('');
+        }
+        
+        html += `<button class="btn btn-primary" style="margin-top:16px" onclick="app.closeModal();app.openTaskFormWithDate('${dateKey}')">+ Agregar tarea</button>`;
+        
+        this.openModal(html);
+    },
+
+    openTaskFormWithDate(dateKey) {
+        this.openTaskForm();
+        setTimeout(() => {
+            document.getElementById('inp-date').value = dateKey;
+        }, 100);
+    },
+
+    selectMonth(monthIndex) { 
+        this.selectedMonth = monthIndex; 
+        this.render(); 
+    },
+
+    getMonthTaskCount(monthIndex) {
+        const hasRecurring = this.data.tasks.some(t => t.recurrence && t.recurrence !== 'none' && !t.completed);
+        if (!hasRecurring) {
+            return this.data.tasks.filter(t => {
+                if (!t.dueDate || t.completed) return false;
+                const d = new Date(t.dueDate + 'T00:00:00');
+                return d.getFullYear() === 2026 && d.getMonth() === monthIndex;
+            }).length;
+        }
+        // With recurring tasks, count unique task-day pairs
+        const year = 2026;
+        const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+        let count = 0;
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dk = this.dateKey(new Date(year, monthIndex, day));
+            count += this.getTasksForDate(dk).filter(t => !t.completed).length;
+        }
+        return count;
+    },
+
+    // === ÁREAS ===
+    renderAreas() {
+        const el = document.getElementById('view-areas');
+        let html = `<h1 class="section-title">Mis áreas</h1><div class="areas-grid">`;
+        this.data.areas.forEach(area => {
+            const pending = this.getAreaTasks(area.id).filter(t => !t.completed).length;
+            html += `<div class="area-card" style="--area-color:${area.color}" onclick="app.openDetail('area','${area.id}')"><div class="area-icon">${area.icon}</div><div class="area-name">${area.name}</div><div class="area-count">${pending} pendientes</div></div>`;
+        });
+        el.innerHTML = html + `<div class="area-card area-card-add" onclick="app.openAreaForm()">➕<br>Nueva área</div></div>`;
+    },
+
+    getAreaTasks(areaId) {
+        let tasks = this.data.tasks.filter(t => t.parentId === areaId);
+        this.data.projects.filter(p => p.parentId === areaId).forEach(proj => {
+            tasks = tasks.concat(this.data.tasks.filter(t => t.parentId === proj.id));
+            this.data.phases.filter(ph => ph.parentId === proj.id).forEach(phase => {
+                tasks = tasks.concat(this.data.tasks.filter(t => t.parentId === phase.id));
+            });
+        });
+        return tasks;
+    },
+
+    // === PROYECTOS (vista dedicada) ===
+    renderProjects() {
+        const el = document.getElementById('view-projects');
+        const projects = this.data.projects;
+        
+        if (projects.length === 0) {
+            el.innerHTML = `<div class="empty"><div class="empty-icon"><i class="ph-fill ph-rocket-launch" style="font-size:64px;color:var(--primary)"></i></div><h3>Sin proyectos</h3><p>Creá tu primer proyecto desde un área o con el botón +</p>
+            ${this.data.areas.length ? `<button class="btn btn-primary" style="width:auto;padding:12px 24px" onclick="app.openProjectSelect()">Crear proyecto</button>` : `<button class="btn btn-primary" style="width:auto;padding:12px 24px" onclick="app.openAreaForm()">Primero creá un área</button>`}</div>`;
+            return;
+        }
+        
+        let html = `<h1 class="section-title">Mis proyectos</h1>`;
+        
+        // Agrupar proyectos por área
+        this.data.areas.forEach(area => {
+            const areaProjects = projects.filter(p => p.parentId === area.id);
+            if (areaProjects.length === 0) return;
+            
+            html += `<div style="margin-bottom:24px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+                    <span style="font-size:20px">${area.icon}</span>
+                    <span style="font-family:var(--font-hand);font-size:18px;color:var(--primary-dark)">${area.name}</span>
+                </div>`;
+            
+            areaProjects.forEach(p => {
+                const prog = this.getProjectProgress(p.id);
+                html += `<div class="project-card" onclick="app.openDetail('project','${p.id}')">
+                    <div class="project-card-header">
+                        <span class="project-card-name"><i class="ph-bold ph-rocket-launch" style="font-size:16px;margin-right:4px"></i> ${p.name}</span>
+                        <span style="font-size:13px;color:var(--success);font-weight:600">${prog.pct}%</span>
+                    </div>
+                    ${p.why ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;font-style:italic"><i class="ph ph-lightbulb" style="font-size:13px"></i> ${p.why.length > 60 ? p.why.slice(0,60) + '...' : p.why}</div>` : ''}
+                    <div class="project-card-progress">
+                        <div class="project-card-bar"><div class="project-card-fill" style="width:${prog.pct}%"></div></div>
+                        <div class="project-card-meta">
+                            <span>${prog.done} de ${prog.total} tareas</span>
+                            <span>${prog.total - prog.done} pendiente${(prog.total - prog.done) !== 1 ? 's' : ''}</span>
+                        </div>
+                    </div>
+                </div>`;
+            });
+            
+            html += `</div>`;
+        });
+        
+        html += `<button class="btn btn-secondary" onclick="app.openProjectSelect()" style="margin-top:8px">+ Nuevo proyecto</button>`;
+        
+        el.innerHTML = html;
+    },
+
+    // === DETALLE ===
+    openDetail(type, id) { this._cameFromView = this.currentView; this.currentDetail = { type, id }; this.switchView('detail'); },
+
+    goBackFromProject(areaId) {
+        if (this._cameFromView === 'projects') {
+            this.switchView('projects');
+        } else {
+            this.openDetail('area', areaId);
+        }
+    },
+
+    getProjectProgress(projectId) {
+        const proj = this.data.projects.find(p => p.id === projectId);
+        if (!proj) return { total: 0, done: 0, pct: 0 };
+        const tasks = this.getProjectTasks(projectId);
+        const total = tasks.length;
+        const done = tasks.filter(t => t.completed).length;
+        const pct = total ? Math.round(done / total * 100) : 0;
+        return { total, done, pct };
+    },
+
+    getProjectTasks(projectId) {
+        return this.data.tasks
+            .filter(t => t.parentId === projectId)
+            .sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
+    },
+
+    // Returns all tasks that should appear on a given date (fixed + recurring)
+    getTasksForDate(dateKey) {
+        const date = new Date(dateKey + 'T00:00:00');
+        const dayOfWeek = date.getDay(); // 0=Sun..6=Sat
+        const dayOfMonth = date.getDate();
+        
+        return this.data.tasks.filter(t => {
+            // Fixed date match
+            if (t.dueDate === dateKey) return true;
+            
+            // No recurrence or no start date → skip
+            if (!t.recurrence || t.recurrence === 'none') return false;
+            if (t.completed) return false;
+            
+            // Recurring: only show on/after the original date
+            if (t.dueDate && dateKey < t.dueDate) return false;
+            
+            if (t.recurrence === 'daily') {
+                const days = t.recurrenceDays || [];
+                // If days specified, check if this weekday is in the list
+                if (days.length > 0) return days.includes(dayOfWeek);
+                // No specific days = every day
+                return true;
+            }
+            if (t.recurrence === 'weekly') {
+                const days = t.recurrenceDays || [];
+                return days.includes(dayOfWeek);
+            }
+            if (t.recurrence === 'monthly') {
+                // Same day of month
+                if (t.dueDate) {
+                    const origDay = parseInt(t.dueDate.split('-')[2]);
+                    return dayOfMonth === origDay;
+                }
+                return false;
+            }
+            return false;
+        });
+    },
+
+    renderDetail() {
+        const el = document.getElementById('view-detail');
+        const { type, id } = this.currentDetail || {};
+        
+        if (type === 'area') {
+            const area = this.data.areas.find(a => a.id === id); if (!area) return;
+            const projects = this.data.projects.filter(p => p.parentId === id);
+            const tasks = this.data.tasks.filter(t => t.parentId === id);
+            
+            // Construir tarjetas de proyecto con barra de progreso
+            let projectsHtml = '';
+            if (projects.length) {
+                projectsHtml = projects.map(p => {
+                    const prog = this.getProjectProgress(p.id);
+                    return `<div class="project-card" onclick="app.openDetail('project','${p.id}')">
+                        <div class="project-card-header">
+                            <span class="project-card-name"><i class="ph-bold ph-rocket-launch" style="font-size:16px;margin-right:4px"></i> ${p.name}</span>
+                            <span style="font-size:13px;color:var(--success);font-weight:600">${prog.pct}%</span>
+                        </div>
+                        <div class="project-card-progress">
+                            <div class="project-card-bar"><div class="project-card-fill" style="width:${prog.pct}%"></div></div>
+                            <div class="project-card-meta">
+                                <span>${prog.done} de ${prog.total} tareas</span>
+                                ${p.why ? '<span><i class="ph ph-lightbulb" style="font-size:12px"></i> Con propósito</span>' : ''}
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+            } else {
+                projectsHtml = '<p style="color:var(--text-muted)">Sin proyectos</p>';
+            }
+            
+            el.innerHTML = `<div class="detail-back" onclick="app.switchView('areas')">← Volver</div>
+            <div class="detail-header">
+                <div class="detail-icon">${area.icon}</div>
+                <h1 class="detail-title">${area.name}</h1>
+                <div style="display:flex;gap:8px;margin-top:12px">
+                    <button class="btn btn-secondary" style="width:auto;padding:10px 18px;font-size:13px" onclick="app.openAreaEdit('${id}')"><i class="ph-bold ph-pencil-simple" style="font-size:14px"></i> Editar</button>
+                    <button class="btn btn-secondary" style="width:auto;padding:10px 18px;font-size:13px;color:var(--error)" onclick="app.deleteArea('${id}')"><i class="ph-bold ph-trash" style="font-size:14px"></i> Eliminar</button>
+                </div>
+            </div>
+            <div class="detail-section"><div class="detail-section-header"><span class="detail-section-title">Proyectos</span><button class="detail-add" onclick="app.openProjectForm('${id}')">+ Agregar</button></div>${projectsHtml}</div>
+            <div class="detail-section"><div class="detail-section-header"><span class="detail-section-title">Tareas sueltas</span><button class="detail-add" onclick="app.openTaskForm('${id}')">+ Agregar</button></div>${tasks.length ? tasks.map(t => this.taskCard(t)).join('') : '<p style="color:var(--text-muted)">Sin tareas</p>'}</div>`;
+            
+        } else if (type === 'project') {
+            const proj = this.data.projects.find(p => p.id === id); if (!proj) return;
+            const area = this.data.areas.find(a => a.id === proj.parentId);
+            const tasks = this.getProjectTasks(id);
+            const prog = this.getProjectProgress(id);
+            
+            // Sección: Por qué es importante
+            let whyHtml = `<div class="project-why">
+                <div class="project-why-label"><i class="ph-bold ph-lightbulb" style="font-size:18px"></i> ¿Por qué es importante este proyecto?</div>`;
+            if (proj.why) {
+                whyHtml += `<div class="project-why-text">${proj.why}</div>
+                    <button class="project-why-edit" onclick="app.editProjectWhy('${id}')">✏️ Editar</button>`;
+            } else {
+                whyHtml += `<div class="project-why-empty" onclick="app.editProjectWhy('${id}')">Tocá para escribir el propósito de este proyecto...</div>`;
+            }
+            whyHtml += '</div>';
+            
+            // Sección: Progreso
+            let progressHtml = `<div class="project-progress">
+                <div class="project-progress-header">
+                    <span class="project-progress-label"><i class="ph-bold ph-chart-line-up" style="font-size:18px"></i> Progreso</span>
+                    <span class="project-progress-pct">${prog.pct}%</span>
+                </div>
+                <div class="project-progress-bar"><div class="project-progress-fill ${prog.pct === 100 ? 'complete' : ''}" style="width:${prog.pct}%"></div></div>
+                <div class="project-progress-stats">
+                    <span>${prog.done} completada${prog.done !== 1 ? 's' : ''}</span>
+                    <span>${prog.total - prog.done} pendiente${(prog.total - prog.done) !== 1 ? 's' : ''}</span>
+                </div>
+            </div>`;
+            
+            // Sección: Tareas con drag & drop
+            let tasksHtml = '';
+            if (tasks.length) {
+                tasksHtml = `<div id="sortable-list" class="detail-section">
+                    <div class="detail-section-header">
+                        <span class="detail-section-title">Tareas</span>
+                        <span style="font-size:12px;color:var(--text-muted)">Mantené presionado para mover ↕</span>
+                    </div>`;
+                tasks.forEach((t, idx) => {
+                    tasksHtml += this.sortableTaskCard(t, idx);
+                });
+                tasksHtml += '</div>';
+            } else {
+                tasksHtml = `<div class="detail-section"><div class="detail-section-header"><span class="detail-section-title">Tareas</span></div>
+                    <p style="color:var(--text-muted);text-align:center;padding:20px 0">Empezá a agregar tareas abajo ↓</p></div>`;
+            }
+            
+            // Inline task creation form (always visible)
+            let inlineFormHtml = `<div style="margin-top:16px">
+                <div class="inline-task-form">
+                    <input class="inline-task-input" id="inline-task-title" placeholder="+ Nueva tarea..." 
+                        onkeydown="if(event.key==='Enter')app.addInlineTask('${id}')">
+                    <button class="inline-task-btn" onclick="app.addInlineTask('${id}')" title="Agregar">+</button>
+                </div>
+                <div class="inline-extras" id="inline-extras">
+                    <input type="date" class="inline-date-input" id="inline-task-date" title="Fecha">
+                    <input type="time" class="inline-time-input" id="inline-task-time" title="Horario">
+                    <button class="inline-extra-btn" id="inline-urgent-btn" onclick="app.toggleInlineUrgent()"><i class="ph-bold ph-warning-circle" style="font-size:13px"></i> Urgente</button>
+                </div>
+            </div>`;
+            
+            el.innerHTML = `<div class="detail-back" onclick="app.goBackFromProject('${proj.parentId}')">← ${area?.name || 'Volver'}</div>
+            <div class="detail-header">
+                <div class="detail-icon"><i class="ph-fill ph-rocket-launch" style="font-size:48px;color:var(--primary-dark)"></i></div>
+                <h1 class="detail-title">${proj.name}</h1>
+                <div style="display:flex;gap:8px;margin-top:12px">
+                    <button class="btn btn-secondary" style="width:auto;padding:10px 18px;font-size:13px" onclick="app.openProjectEdit('${id}')"><i class="ph-bold ph-pencil-simple" style="font-size:14px"></i> Editar</button>
+                    <button class="btn btn-secondary" style="width:auto;padding:10px 18px;font-size:13px;color:var(--error)" onclick="app.deleteProject('${id}')"><i class="ph-bold ph-trash" style="font-size:14px"></i> Eliminar</button>
+                </div>
+            </div>
+            ${whyHtml}
+            ${progressHtml}
+            ${tasksHtml}
+            ${inlineFormHtml}`;
+            
+            // Initialize drag & drop after rendering
+            setTimeout(() => this.initSortable(id), 50);
+        }
+    },
+
+    // === Editar "por qué" del proyecto ===
+    editProjectWhy(projectId) {
+        const proj = this.data.projects.find(p => p.id === projectId);
+        if (!proj) return;
+        this.openModal(`<h2 class="modal-title"><i class="ph-bold ph-lightbulb" style="font-size:18px"></i> ¿Por qué es importante?</h2>
+        <p style="text-align:center;color:var(--text-muted);margin-bottom:16px;font-size:13px">Escribí el propósito de "${proj.name}" para no perder el foco</p>
+        <div class="form-group">
+            <textarea class="form-input" id="inp-why" rows="4" placeholder="Ej: Este proyecto me va a permitir generar ingresos extra y darle más visibilidad a mi marca...">${proj.why || ''}</textarea>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="app.closeModal()">Cancelar</button>
+            <button class="btn btn-primary" onclick="app.saveProjectWhy('${projectId}')">Guardar</button>
+        </div>`);
+    },
+
+    saveProjectWhy(projectId) {
+        const proj = this.data.projects.find(p => p.id === projectId);
+        if (!proj) return;
+        proj.why = document.getElementById('inp-why').value.trim();
+        this.save(); this.closeModal(); this.render(); this.toast('Propósito guardado ✨');
+    },
+
+    // === Sortable task card for project view ===
+    sortableTaskCard(task, idx) {
+        const area = this.findArea(task.parentId);
+        const cls = `card task-card sortable-task ${task.isUrgent ? 'urgent' : ''} ${task.completed ? 'completed' : ''}`;
+        
+        let recurrenceBadge = '';
+        if (task.recurrence && task.recurrence !== 'none') {
+            let recText = '';
+            if (task.recurrence === 'daily') { const dn = ['D','L','M','X','J','V','S']; const dd = (task.recurrenceDays || []); recText = dd.length === 7 || dd.length === 0 ? '🔄 Diaria' : '🔄 ' + dd.sort((a,b)=>a-b).map(d=>dn[d]).join(','); }
+            else if (task.recurrence === 'weekly') {
+                const dayNames = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+                const days = (task.recurrenceDays || []).sort((a, b) => a - b).map(d => dayNames[d]).join(',');
+                recText = `🔄 ${days}`;
+            }
+            else if (task.recurrence === 'monthly') recText = '🔄 Mensual';
+            recurrenceBadge = `<span class="recurrence-badge">${recText}</span>`;
+        }
+        
+        const timeTag = task.dueTime ? `<span class="task-tag time-tag">🕐 ${this.formatTime(task.dueTime)}</span>` : '';
+        
+        return `<div class="${cls}" data-task-id="${task.id}" data-idx="${idx}">
+            <div class="drag-handle">⠿</div>
+            <div class="task-order">${idx + 1}</div>
+            <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="event.stopPropagation();app.toggleTask('${task.id}')">${task.completed ? '✓' : ''}</div>
+            <div class="task-content" onclick="app.openTaskEdit('${task.id}')">
+                <div class="task-title">${task.title}${recurrenceBadge}</div>
+                <div class="task-meta">
+                    ${task.dueDate ? `<span class="task-tag">📅 ${this.formatDate(task.dueDate)}</span>` : ''}
+                    ${timeTag}
+                    ${task.inFocus ? `<span class="task-tag"><i class="ph-bold ph-sun-horizon" style="font-size:11px"></i> Hoy</span>` : ''}
+                </div>
+            </div>
+        </div>`;
+    },
+
+    // === Inline urgent toggle ===
+    _inlineUrgent: false,
+    toggleInlineUrgent() {
+        this._inlineUrgent = !this._inlineUrgent;
+        const btn = document.getElementById('inline-urgent-btn');
+        if (btn) btn.classList.toggle('active', this._inlineUrgent);
+    },
+
+    // === Inline task creation (no modal) ===
+    addInlineTask(projectId) {
+        const titleEl = document.getElementById('inline-task-title');
+        const title = titleEl?.value.trim();
+        if (!title) return;
+        
+        const dateEl = document.getElementById('inline-task-date');
+        const timeEl = document.getElementById('inline-task-time');
+        
+        // Calculate next sortOrder
+        const projectTasks = this.getProjectTasks(projectId);
+        const maxOrder = projectTasks.reduce((max, t) => Math.max(max, t.sortOrder ?? 0), 0);
+        
+        const task = {
+            id: 't' + Date.now(),
+            parentId: projectId,
+            title,
+            dueDate: dateEl?.value || null,
+            dueTime: timeEl?.value || null,
+            isUrgent: this._inlineUrgent,
+            completed: false,
+            inFocus: false,
+            recurrence: 'none',
+            recurrenceDays: [],
+            sortOrder: maxOrder + 1
+        };
+        
+        this.data.tasks.push(task);
+        this._inlineUrgent = false;
+        this.save();
+        this.render();
+        
+        // Refocus input for rapid task entry
+        setTimeout(() => {
+            const newInput = document.getElementById('inline-task-title');
+            if (newInput) newInput.focus();
+        }, 100);
+        
+        this.toast('Tarea agregada ✓');
+    },
+
+    // === Drag & Drop Sortable System ===
+    _dragState: null,
+
+    initSortable(projectId) {
+        const container = document.getElementById('sortable-list');
+        if (!container) return;
+        
+        const items = container.querySelectorAll('.sortable-task');
+        
+        items.forEach(item => {
+            const handle = item.querySelector('.drag-handle');
+            if (!handle) return;
+            
+            // Touch events
+            handle.addEventListener('touchstart', (e) => this.onDragStart(e, item, projectId, container), { passive: false });
+            // Mouse events
+            handle.addEventListener('mousedown', (e) => this.onDragStart(e, item, projectId, container));
+        });
+    },
+
+    onDragStart(e, item, projectId, container) {
+        e.preventDefault();
+        
+        const isTouch = e.type === 'touchstart';
+        const startY = isTouch ? e.touches[0].clientY : e.clientY;
+        const itemRect = item.getBoundingClientRect();
+        const offsetY = startY - itemRect.top;
+        
+        item.classList.add('dragging');
+        
+        const items = Array.from(container.querySelectorAll('.sortable-task'));
+        const dragIdx = items.indexOf(item);
+        let currentIdx = dragIdx;
+        
+        // Get all item rects for hit testing
+        const rects = items.map(i => i.getBoundingClientRect());
+        
+        const onMove = (ev) => {
+            const y = isTouch ? ev.touches[0].clientY : ev.clientY;
+            
+            // Move the item visually
+            const dy = y - startY;
+            item.style.transform = `translateY(${dy}px) scale(1.02)`;
+            
+            // Determine new position
+            items.forEach((otherItem, idx) => {
+                if (otherItem === item) return;
+                otherItem.classList.remove('drag-over-top', 'drag-over-bottom');
+                
+                const rect = rects[idx];
+                const midY = rect.top + rect.height / 2;
+                
+                if (y < midY && idx < currentIdx) {
+                    otherItem.classList.add('drag-over-top');
+                    currentIdx = idx;
+                } else if (y > midY && idx > currentIdx) {
+                    otherItem.classList.add('drag-over-bottom');
+                    currentIdx = idx;
+                }
+            });
+        };
+        
+        const onEnd = () => {
+            item.classList.remove('dragging');
+            item.style.transform = '';
+            
+            items.forEach(i => i.classList.remove('drag-over-top', 'drag-over-bottom'));
+            
+            document.removeEventListener(isTouch ? 'touchmove' : 'mousemove', onMove);
+            document.removeEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+            
+            if (currentIdx !== dragIdx) {
+                this.reorderTask(projectId, dragIdx, currentIdx);
+            }
+        };
+        
+        document.addEventListener(isTouch ? 'touchmove' : 'mousemove', onMove, { passive: false });
+        document.addEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+    },
+
+    reorderTask(projectId, fromIdx, toIdx) {
+        const tasks = this.getProjectTasks(projectId);
+        if (fromIdx < 0 || toIdx < 0 || fromIdx >= tasks.length || toIdx >= tasks.length) return;
+        
+        // Get the task IDs in current order
+        const taskIds = tasks.map(t => t.id);
+        const [movedId] = taskIds.splice(fromIdx, 1);
+        taskIds.splice(toIdx, 0, movedId);
+        
+        // Update sortOrder for all tasks in this project
+        taskIds.forEach((id, idx) => {
+            const task = this.data.tasks.find(t => t.id === id);
+            if (task) task.sortOrder = idx;
+        });
+        
+        this.save();
+        this.render();
+    },
+
+    // === EDITAR / ELIMINAR ÁREAS ===
+    openAreaEdit(areaId) {
+        const area = this.data.areas.find(a => a.id === areaId);
+        if (!area) return;
+        this.selectedIcon = area.icon;
+        this.selectedColor = area.color;
+        this.openModal(`<h2 class="modal-title">Editar área</h2>
+        <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="inp-name" value="${area.name}"></div>
+        ${this.renderIconPicker(this.selectedIcon)}
+        <div class="form-group"><label class="form-label">Color</label><div class="selector">${this.colors.map(c => `<div class="selector-item color-item ${c === this.selectedColor ? 'selected' : ''}" style="background:${c}" onclick="app.pickColor('${c}',this)"></div>`).join('')}</div></div>
+        <div class="btn-row"><button class="btn btn-secondary" onclick="app.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="app.updateArea('${areaId}')">Guardar</button></div>`);
+    },
+
+    updateArea(areaId) {
+        const area = this.data.areas.find(a => a.id === areaId);
+        if (!area) return;
+        const name = document.getElementById('inp-name').value.trim();
+        if (!name) return this.toast('Ingresá un nombre');
+        area.name = name;
+        area.icon = this.selectedIcon;
+        area.color = this.selectedColor;
+        this.save(); this.closeModal(); this.render(); this.toast('Área actualizada');
+    },
+
+    deleteArea(areaId) {
+        const area = this.data.areas.find(a => a.id === areaId);
+        if (!area) return;
+        const projects = this.data.projects.filter(p => p.parentId === areaId);
+        const taskCount = this.getAreaTasks(areaId).length;
+        const msg = projects.length || taskCount 
+            ? `"${area.name}" tiene ${projects.length} proyecto(s) y ${taskCount} tarea(s). ¿Eliminar todo?` 
+            : `¿Eliminar el área "${area.name}"?`;
+        if (!confirm(msg)) return;
+        // Eliminar tareas del área y sus proyectos
+        const projectIds = projects.map(p => p.id);
+        const phaseIds = this.data.phases.filter(ph => projectIds.includes(ph.parentId)).map(ph => ph.id);
+        const allParentIds = [areaId, ...projectIds, ...phaseIds];
+        this.data.tasks = this.data.tasks.filter(t => !allParentIds.includes(t.parentId));
+        this.data.phases = this.data.phases.filter(ph => !projectIds.includes(ph.parentId));
+        this.data.projects = this.data.projects.filter(p => p.parentId !== areaId);
+        this.data.areas = this.data.areas.filter(a => a.id !== areaId);
+        this.save(); this.switchView('areas'); this.toast('Área eliminada');
+    },
+
+    // === EDITAR / ELIMINAR PROYECTOS ===
+    openProjectEdit(projectId) {
+        const proj = this.data.projects.find(p => p.id === projectId);
+        if (!proj) return;
+        this.openModal(`<h2 class="modal-title">Editar proyecto</h2>
+        <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="inp-name" value="${proj.name}"></div>
+        <div class="form-group"><label class="form-label"><i class="ph-bold ph-lightbulb" style="font-size:14px"></i> ¿Por qué es importante?</label>
+            <textarea class="form-input" id="inp-why" rows="3">${proj.why || ''}</textarea>
+        </div>
+        <div class="form-group"><label class="form-label">Mover a otra área</label>
+            <select class="form-input" id="inp-area">${this.data.areas.map(a => `<option value="${a.id}" ${a.id === proj.parentId ? 'selected' : ''}>${a.icon} ${a.name}</option>`).join('')}</select>
+        </div>
+        <div class="btn-row"><button class="btn btn-secondary" onclick="app.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="app.updateProject('${projectId}')">Guardar</button></div>`);
+    },
+
+    updateProject(projectId) {
+        const proj = this.data.projects.find(p => p.id === projectId);
+        if (!proj) return;
+        const name = document.getElementById('inp-name').value.trim();
+        if (!name) return this.toast('Ingresá un nombre');
+        proj.name = name;
+        proj.why = document.getElementById('inp-why')?.value.trim() || '';
+        proj.parentId = document.getElementById('inp-area')?.value || proj.parentId;
+        this.save(); this.closeModal(); this.render(); this.toast('Proyecto actualizado');
+    },
+
+    deleteProject(projectId) {
+        const proj = this.data.projects.find(p => p.id === projectId);
+        if (!proj) return;
+        const tasks = this.getProjectTasks(projectId);
+        const msg = tasks.length 
+            ? `"${proj.name}" tiene ${tasks.length} tarea(s). ¿Eliminar todo?` 
+            : `¿Eliminar el proyecto "${proj.name}"?`;
+        if (!confirm(msg)) return;
+        // Eliminar tareas del proyecto
+        const phaseIds = this.data.phases.filter(ph => ph.parentId === projectId).map(ph => ph.id);
+        const allParentIds = [projectId, ...phaseIds];
+        this.data.tasks = this.data.tasks.filter(t => !allParentIds.includes(t.parentId));
+        this.data.phases = this.data.phases.filter(ph => ph.parentId !== projectId);
+        this.data.projects = this.data.projects.filter(p => p.id !== projectId);
+        this.save(); 
+        this.switchView('projects'); 
+        this.toast('Proyecto eliminado');
+    },
+
+    // === SETTINGS ===
+    renderSettings() {
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const pwaStatus = isStandalone 
+            ? '<span style="color:var(--success);font-weight:600">✓ App instalada</span>' 
+            : '<span style="color:var(--text-muted)">Navegador web</span>';
+        
+        document.getElementById('view-settings').innerHTML = `<h1 class="section-title">Configuración</h1>
+        <div class="settings-item"><span>Modo</span>${pwaStatus}</div>
+        <div class="settings-item"><span>Límite de tareas diarias</span><select onchange="app.data.settings.focusLimit=+this.value;app.save()">${[3,4,5].map(n => `<option value="${n}" ${this.data.settings.focusLimit === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <div class="settings-item danger" onclick="app.exportData()"><i class="ph-bold ph-download-simple" style="margin-right:8px"></i> Exportar datos</div>
+        <div class="settings-item" style="cursor:pointer" onclick="document.getElementById('import-file').click()"><i class="ph-bold ph-upload-simple" style="margin-right:8px"></i> Importar datos <input type="file" id="import-file" accept=".json" style="display:none" onchange="app.importData(event)"></div>
+        <div class="settings-item danger" onclick="app.clearData()"><i class="ph-bold ph-trash" style="margin-right:8px"></i> Borrar todo</div>
+        <div style="text-align:center;margin-top:32px;color:var(--text-muted);font-size:12px">
+            <div style="font-family:var(--font-hand);font-size:20px;color:var(--primary-dark);margin-bottom:4px">Sinóptica</div>
+            v4 PWA • Tu mapa de vida
+        </div>`;
+    },
+
+    exportData() {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(this.data, null, 2)], { type: 'application/json' }));
+        a.download = 'sinoptica-backup.json'; a.click();
+        this.toast('Datos exportados');
+    },
+
+    importData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (!imported.areas && !imported.tasks) {
+                    return this.toast('Archivo inválido');
+                }
+                if (confirm('¿Reemplazar todos los datos actuales con los importados?')) {
+                    this.data = { 
+                        areas: imported.areas || [], 
+                        projects: imported.projects || [], 
+                        phases: imported.phases || [], 
+                        tasks: imported.tasks || [], 
+                        settings: imported.settings || { focusLimit: 5 } 
+                    };
+                    this.save(); 
+                    this.render(); 
+                    this.toast('Datos importados correctamente ✓');
+                }
+            } catch (err) {
+                this.toast('Error al leer el archivo');
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    },
+
+    clearData() {
+        if (confirm('¿Borrar todo?') && confirm('¿Segura?')) {
+            this.data = { areas: [], projects: [], phases: [], tasks: [], settings: { focusLimit: 5 } };
+            this.save(); this.switchView('map'); this.toast('Datos eliminados');
+        }
+    },
+
+    // === TASK CARD ===
+    taskCard(task, forFocus = false) {
+        const area = this.findArea(task.parentId);
+        const cls = `card task-card ${task.isUrgent ? 'urgent' : ''} ${task.completed ? 'completed' : ''}`;
+        
+        let recurrenceBadge = '';
+        if (task.recurrence && task.recurrence !== 'none') {
+            let recText = '';
+            if (task.recurrence === 'daily') { const dn = ['D','L','M','X','J','V','S']; const dd = (task.recurrenceDays || []); recText = dd.length === 7 || dd.length === 0 ? '🔄 Diaria' : '🔄 ' + dd.sort((a,b)=>a-b).map(d=>dn[d]).join(','); }
+            else if (task.recurrence === 'weekly') {
+                const dayNames = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+                const days = (task.recurrenceDays || []).sort((a, b) => a - b).map(d => dayNames[d]).join(',');
+                recText = `🔄 ${days}`;
+            }
+            else if (task.recurrence === 'monthly') recText = '🔄 Mensual';
+            recurrenceBadge = `<span class="recurrence-badge">${recText}</span>`;
+        }
+        
+        const timeTag = task.dueTime ? `<span class="task-tag time-tag">🕐 ${this.formatTime(task.dueTime)}</span>` : '';
+        
+        return `<div class="${cls}" onclick="${forFocus ? `app.toggleFocus('${task.id}')` : `app.openTaskEdit('${task.id}')`}">
+            <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="event.stopPropagation();app.toggleTask('${task.id}')">${task.completed ? '✓' : ''}</div>
+            <div class="task-content"><div class="task-title">${task.title}${recurrenceBadge}</div><div class="task-meta">
+            ${task.isUrgent && !task.completed ? `<span class="task-tag urgent-tag"><i class="ph-bold ph-warning-circle" style="font-size:11px"></i> Urgente</span>` : ''}
+            ${task.dueDate ? `<span class="task-tag">📅 ${this.formatDate(task.dueDate)}</span>` : ''}
+            ${timeTag}
+            ${area ? `<span class="task-tag">${area.icon} ${area.name}</span>` : ''}
+            ${task.inFocus && !forFocus ? `<span class="task-tag"><i class="ph-bold ph-sun-horizon" style="font-size:11px"></i> Hoy</span>` : ''}</div></div></div>`;
+    },
+
+    findArea(parentId) {
+        let area = this.data.areas.find(a => a.id === parentId); if (area) return area;
+        const proj = this.data.projects.find(p => p.id === parentId);
+        if (proj) return this.data.areas.find(a => a.id === proj.parentId);
+        const phase = this.data.phases.find(ph => ph.id === parentId);
+        if (phase) { const p = this.data.projects.find(pr => pr.id === phase.parentId); if (p) return this.data.areas.find(a => a.id === p.parentId); }
+        return null;
+    },
+
+    toggleTask(id) { 
+        const task = this.data.tasks.find(t => t.id === id); 
+        if (!task) return;
+        
+        task.completed = !task.completed; 
+        
+        if (task.completed && task.recurrence && task.recurrence !== 'none') {
+            this.createNextRecurrence(task);
+        }
+        
+        this.save(); 
+        this.render();
+        
+        // Check if project completed
+        if (task.completed && task.parentId) {
+            const project = this.data.projects.find(p => p.id === task.parentId);
+            if (project) {
+                const prog = this.getProjectProgress(project.id);
+                if (prog.total > 0 && prog.pct === 100) {
+                    this.showCelebration(project.name);
+                }
+            }
+        }
+    },
+
+    showCelebration(projectName) {
+        const overlay = document.createElement('div');
+        overlay.className = 'celebration-overlay';
+        overlay.innerHTML = `
+            <div class="celebration-content">
+                <div class="celebration-emoji">🎉</div>
+                <h2 class="celebration-title">¡Felicitaciones!</h2>
+                <p class="celebration-text">Terminaste tu proyecto<br><strong>${projectName}</strong></p>
+                <p class="celebration-sub">Ahora a celebrarlo 🥂</p>
+                <button class="btn btn-primary celebration-btn" onclick="this.closest('.celebration-overlay').remove()">¡Genial!</button>
+            </div>`;
+        document.body.appendChild(overlay);
+        requestAnimationFrame(() => overlay.classList.add('active'));
+    },
+
+    createNextRecurrence(originalTask) {
+        if (!originalTask.dueDate) return;
+        
+        const currentDate = new Date(originalTask.dueDate + 'T00:00:00');
+        let nextDate = new Date(currentDate);
+        
+        if (originalTask.recurrence === 'daily') {
+            nextDate.setDate(nextDate.getDate() + 1);
+        } else if (originalTask.recurrence === 'weekly') {
+            const currentDay = currentDate.getDay();
+            const selectedDays = originalTask.recurrenceDays || [];
+            
+            if (selectedDays.length === 0) return;
+            
+            const sortedDays = [...selectedDays].sort((a, b) => a - b);
+            let nextDay = sortedDays.find(d => d > currentDay);
+            
+            if (nextDay === undefined) {
+                nextDay = sortedDays[0];
+                nextDate.setDate(nextDate.getDate() + (7 - currentDay + nextDay));
+            } else {
+                nextDate.setDate(nextDate.getDate() + (nextDay - currentDay));
+            }
+        } else if (originalTask.recurrence === 'monthly') {
+            nextDate.setMonth(nextDate.getMonth() + 1);
+        }
+        
+        const newTask = {
+            id: 't' + Date.now(),
+            parentId: originalTask.parentId,
+            title: originalTask.title,
+            dueDate: this.dateKey(nextDate),
+            dueTime: originalTask.dueTime || null,
+            isUrgent: originalTask.isUrgent,
+            completed: false,
+            inFocus: false,
+            recurrence: originalTask.recurrence,
+            recurrenceDays: [...(originalTask.recurrenceDays || [])]
+        };
+        
+        this.data.tasks.push(newTask);
+    },
+
+    // === MODALES ===
+    openModal(html) { document.getElementById('modal-body').innerHTML = html; document.getElementById('modal').classList.add('active'); },
+    closeModal() { document.getElementById('modal').classList.remove('active'); },
+
+    openAddModal() {
+        this.openModal(`<h2 class="modal-title">¿Qué crear?</h2>
+        <div class="card" onclick="app.openTaskForm()"><i class="ph-bold ph-check-circle" style="margin-right:8px"></i> Nueva tarea</div>
+        <div class="card" onclick="app.openAreaForm()"><i class="ph-bold ph-squares-four" style="margin-right:8px"></i> Nueva área</div>
+        ${this.data.areas.length ? `<div class="card" onclick="app.openProjectSelect()"><i class="ph-bold ph-rocket-launch" style="margin-right:8px"></i> Nuevo proyecto</div>` : ''}`);
+    },
+
+    openAreaForm() {
+        this.selectedIcon = '🎯'; this.selectedColor = '#BD988D';
+        this.openModal(`<h2 class="modal-title">Nueva área</h2>
+        <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="inp-name" placeholder="Ej: Trabajo, Familia..."></div>
+        ${this.renderIconPicker(this.selectedIcon)}
+        <div class="form-group"><label class="form-label">Color</label><div class="selector">${this.colors.map(c => `<div class="selector-item color-item ${c === this.selectedColor ? 'selected' : ''}" style="background:${c}" onclick="app.pickColor('${c}',this)"></div>`).join('')}</div></div>
+        <div class="btn-row"><button class="btn btn-secondary" onclick="app.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="app.saveArea()">Crear</button></div>`);
+    },
+
+    pickIcon(icon, el) { 
+        this.selectedIcon = icon; 
+        document.querySelectorAll('.icon-pick-item').forEach(e => e.classList.remove('selected')); 
+        el.classList.add('selected'); 
+    },
+    
+    renderIconPicker(selected) {
+        return `<div class="form-group">
+            <label class="form-label">Ícono</label>
+            <input class="icon-picker-search" id="icon-search" placeholder="Buscar: trabajo, salud, familia..." oninput="app.filterIcons(this.value)">
+            <div class="icon-picker-grid" id="icon-grid">
+                ${this.iconCatalog.map(ic => 
+                    `<div class="icon-pick-item ${ic.emoji === selected ? 'selected' : ''}" onclick="app.pickIcon('${ic.emoji}',this)">${ic.emoji}</div>`
+                ).join('')}
+            </div>
+        </div>`;
+    },
+
+    filterIcons(query) {
+        const grid = document.getElementById('icon-grid');
+        if (!grid) return;
+        const q = query.toLowerCase().trim();
+        
+        if (!q) {
+            grid.innerHTML = this.iconCatalog.map(ic => 
+                `<div class="icon-pick-item ${ic.emoji === this.selectedIcon ? 'selected' : ''}" onclick="app.pickIcon('${ic.emoji}',this)">${ic.emoji}</div>`
+            ).join('');
+            return;
+        }
+        
+        const filtered = this.iconCatalog.filter(ic => ic.tags.toLowerCase().includes(q));
+        
+        if (filtered.length === 0) {
+            grid.innerHTML = `<div class="icon-picker-empty">No se encontraron íconos para "${query}"</div>`;
+            return;
+        }
+        
+        grid.innerHTML = filtered.map(ic => 
+            `<div class="icon-pick-item ${ic.emoji === this.selectedIcon ? 'selected' : ''}" onclick="app.pickIcon('${ic.emoji}',this)">${ic.emoji}</div>`
+        ).join('');
+    },
+    pickColor(color, el) { this.selectedColor = color; el.parentElement.querySelectorAll('.selector-item').forEach(e => e.classList.remove('selected')); el.classList.add('selected'); },
+
+    saveArea() {
+        const name = document.getElementById('inp-name').value.trim();
+        if (!name) return this.toast('Ingresá un nombre');
+        this.data.areas.push({ id: 'a' + Date.now(), name, icon: this.selectedIcon, color: this.selectedColor });
+        this.save(); this.closeModal(); this.render(); this.toast('Área creada');
+    },
+
+    openProjectSelect() {
+        this.openModal(`<h2 class="modal-title">¿En qué área?</h2>${this.data.areas.map(a => `<div class="card" onclick="app.openProjectForm('${a.id}')">${a.icon} ${a.name}</div>`).join('')}`);
+    },
+
+    openProjectForm(areaId) {
+        const area = this.data.areas.find(a => a.id === areaId);
+        this.openModal(`<h2 class="modal-title">Nuevo proyecto</h2><p style="text-align:center;color:var(--text-muted);margin-bottom:16px">En ${area.icon} ${area.name}</p>
+        <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="inp-name" placeholder="Ej: Lanzar tienda"></div>
+        <div class="form-group"><label class="form-label"><i class="ph-bold ph-lightbulb" style="font-size:18px"></i> ¿Por qué es importante? <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
+            <textarea class="form-input" id="inp-why" rows="3" placeholder="Ej: Quiero generar ingresos extra y visibilidad para mi marca..."></textarea>
+        </div>
+        <div class="btn-row"><button class="btn btn-secondary" onclick="app.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="app.saveProject('${areaId}')">Crear</button></div>`);
+    },
+
+    saveProject(areaId) {
+        const name = document.getElementById('inp-name').value.trim();
+        if (!name) return this.toast('Ingresá un nombre');
+        const why = document.getElementById('inp-why')?.value.trim() || '';
+        const newId = 'p' + Date.now();
+        this.data.projects.push({ id: newId, parentId: areaId, name, why });
+        this.save(); this.closeModal(); 
+        // Navegar directo al proyecto para empezar a agregar tareas
+        this.openDetail('project', newId);
+        this.toast('Proyecto creado — ¡agregá tus tareas!');
+    },
+
+    // Phases removed — projects now use direct tasks only
+
+    // === Formulario general de tarea (desde FAB o áreas) ===
+    openTaskForm(parentId = '') {
+        let options = '<option value="">Sin asignar</option>';
+        this.data.areas.forEach(a => {
+            options += `<option value="${a.id}" ${parentId === a.id ? 'selected' : ''}>${a.icon} ${a.name}</option>`;
+            this.data.projects.filter(p => p.parentId === a.id).forEach(p => {
+                options += `<option value="${p.id}" ${parentId === p.id ? 'selected' : ''}>&nbsp;&nbsp;📁 ${p.name}</option>`;
+            });
+        });
+        this.openModal(`<h2 class="modal-title">Nueva tarea</h2>
+        <div class="form-group"><label class="form-label">¿Qué tenés que hacer?</label><input class="form-input" id="inp-title"></div>
+        <div class="form-group"><label class="form-label">¿Dónde va?</label><select class="form-input" id="inp-parent">${options}</select></div>
+        <div class="form-group"><label class="form-label">Fecha límite</label><input class="form-input" type="date" id="inp-date"></div>
+        <div class="form-group"><label class="form-label"><i class="ph-bold ph-clock" style="font-size:14px"></i> Horario <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label><input class="form-input" type="time" id="inp-time"></div>
+        <div class="form-group"><label class="form-label">¿Se repite?</label>
+            <div class="recurrence-options">
+                <div class="recurrence-option selected" onclick="app.selectRecurrence('none', this)" data-value="none">No se repite</div>
+                <div class="recurrence-option" onclick="app.selectRecurrence('daily', this)" data-value="daily">Todos los días</div>
+                <div class="recurrence-option" onclick="app.selectRecurrence('weekly', this)" data-value="weekly">Semanal</div>
+                <div class="recurrence-option" onclick="app.selectRecurrence('monthly', this)" data-value="monthly">Mensual</div>
+            </div>
+        </div>
+        <div class="form-group" id="weekly-days-container" style="display:none">
+            <label class="form-label">¿Qué días se repite?</label>
+            <div class="day-selector">
+                <div class="day-btn" onclick="app.toggleDay(1, this)" data-day="1">L</div>
+                <div class="day-btn" onclick="app.toggleDay(2, this)" data-day="2">M</div>
+                <div class="day-btn" onclick="app.toggleDay(3, this)" data-day="3">X</div>
+                <div class="day-btn" onclick="app.toggleDay(4, this)" data-day="4">J</div>
+                <div class="day-btn" onclick="app.toggleDay(5, this)" data-day="5">V</div>
+                <div class="day-btn" onclick="app.toggleDay(6, this)" data-day="6">S</div>
+                <div class="day-btn" onclick="app.toggleDay(0, this)" data-day="0">D</div>
+            </div>
+        </div>
+        <div class="form-group"><label><input type="checkbox" id="inp-urgent"> Urgente e importante</label></div>
+        <div class="btn-row"><button class="btn btn-secondary" onclick="app.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="app.saveTask()">Crear</button></div>`);
+        this.selectedRecurrence = 'none';
+        this.selectedDays = [];
+    },
+
+    selectRecurrence(type, el) {
+        this.selectedRecurrence = type;
+        el.parentElement.querySelectorAll('.recurrence-option').forEach(e => e.classList.remove('selected'));
+        el.classList.add('selected');
+        
+        const weeklyContainer = document.getElementById('weekly-days-container');
+        if (type === 'daily' || type === 'weekly') {
+            weeklyContainer.style.display = 'block';
+            if (type === 'daily') {
+                // Auto-select all days
+                this.selectedDays = [0, 1, 2, 3, 4, 5, 6];
+                weeklyContainer.querySelectorAll('.day-btn').forEach(b => b.classList.add('selected'));
+            } else if (this.selectedDays.length === 7) {
+                // Switching from daily to weekly: clear selection
+                this.selectedDays = [];
+                weeklyContainer.querySelectorAll('.day-btn').forEach(b => b.classList.remove('selected'));
+            }
+        } else {
+            weeklyContainer.style.display = 'none';
+            this.selectedDays = [];
+        }
+    },
+
+    toggleDay(day, el) {
+        const index = this.selectedDays.indexOf(day);
+        if (index > -1) {
+            this.selectedDays.splice(index, 1);
+            el.classList.remove('selected');
+        } else {
+            this.selectedDays.push(day);
+            el.classList.add('selected');
+        }
+    },
+
+    saveTask() {
+        const title = document.getElementById('inp-title').value.trim();
+        if (!title) return this.toast('Ingresá la tarea');
+        
+        if ((['daily','weekly'].includes(this.selectedRecurrence)) && this.selectedDays.length === 0) {
+            return this.toast('Seleccioná al menos un día de la semana');
+        }
+        
+        const task = {
+            id: 't' + Date.now(),
+            parentId: document.getElementById('inp-parent').value || null,
+            title,
+            dueDate: document.getElementById('inp-date').value || null,
+            dueTime: document.getElementById('inp-time')?.value || null,
+            isUrgent: document.getElementById('inp-urgent').checked,
+            completed: false,
+            inFocus: false,
+            recurrence: this.selectedRecurrence,
+            recurrenceDays: (this.selectedRecurrence === 'weekly' || this.selectedRecurrence === 'daily') ? [...this.selectedDays] : []
+        };
+        
+        this.data.tasks.push(task);
+        this.save(); 
+        this.closeModal(); 
+        this.render(); 
+        this.toast('Tarea creada');
+    },
+
+    openTaskEdit(id) {
+        const task = this.data.tasks.find(t => t.id === id); if (!task) return;
+        
+        const recurrence = task.recurrence || 'none';
+        const recurrenceDays = task.recurrenceDays || [];
+        
+        this.openModal(`<h2 class="modal-title">Editar tarea</h2>
+        <div class="form-group"><label class="form-label">Título</label><input class="form-input" id="inp-title" value="${task.title}"></div>
+        <div class="form-group"><label class="form-label">Fecha</label><input class="form-input" type="date" id="inp-date" value="${task.dueDate || ''}"></div>
+        <div class="form-group"><label class="form-label"><i class="ph-bold ph-clock" style="font-size:14px"></i> Horario</label><input class="form-input" type="time" id="inp-time" value="${task.dueTime || ''}"></div>
+        <div class="form-group"><label class="form-label">¿Se repite?</label>
+            <div class="recurrence-options">
+                <div class="recurrence-option ${recurrence === 'none' ? 'selected' : ''}" onclick="app.selectRecurrence('none', this)" data-value="none">No se repite</div>
+                <div class="recurrence-option ${recurrence === 'daily' ? 'selected' : ''}" onclick="app.selectRecurrence('daily', this)" data-value="daily">Todos los días</div>
+                <div class="recurrence-option ${recurrence === 'weekly' ? 'selected' : ''}" onclick="app.selectRecurrence('weekly', this)" data-value="weekly">Semanal</div>
+                <div class="recurrence-option ${recurrence === 'monthly' ? 'selected' : ''}" onclick="app.selectRecurrence('monthly', this)" data-value="monthly">Mensual</div>
+            </div>
+        </div>
+        <div class="form-group" id="weekly-days-container" style="display:${recurrence === 'weekly' || recurrence === 'daily' ? 'block' : 'none'}">
+            <label class="form-label">¿Qué días se repite?</label>
+            <div class="day-selector">
+                <div class="day-btn ${recurrenceDays.includes(1) ? 'selected' : ''}" onclick="app.toggleDay(1, this)" data-day="1">L</div>
+                <div class="day-btn ${recurrenceDays.includes(2) ? 'selected' : ''}" onclick="app.toggleDay(2, this)" data-day="2">M</div>
+                <div class="day-btn ${recurrenceDays.includes(3) ? 'selected' : ''}" onclick="app.toggleDay(3, this)" data-day="3">X</div>
+                <div class="day-btn ${recurrenceDays.includes(4) ? 'selected' : ''}" onclick="app.toggleDay(4, this)" data-day="4">J</div>
+                <div class="day-btn ${recurrenceDays.includes(5) ? 'selected' : ''}" onclick="app.toggleDay(5, this)" data-day="5">V</div>
+                <div class="day-btn ${recurrenceDays.includes(6) ? 'selected' : ''}" onclick="app.toggleDay(6, this)" data-day="6">S</div>
+                <div class="day-btn ${recurrenceDays.includes(0) ? 'selected' : ''}" onclick="app.toggleDay(0, this)" data-day="0">D</div>
+            </div>
+        </div>
+        <div class="form-group"><label><input type="checkbox" id="inp-urgent" ${task.isUrgent ? 'checked' : ''}> <i class="ph-bold ph-warning-circle" style="font-size:14px;color:var(--error)"></i> Urgente e importante</label></div>
+        <div class="form-group"><label><input type="checkbox" id="inp-focus" ${task.inFocus ? 'checked' : ''}> En mi día</label></div>
+        <div class="btn-row"><button class="btn btn-secondary" onclick="app.deleteTask('${id}')"><i class="ph-bold ph-trash" style="font-size:14px"></i> Eliminar</button><button class="btn btn-primary" onclick="app.updateTask('${id}')">Guardar</button></div>`);
+        
+        this.selectedRecurrence = recurrence;
+        this.selectedDays = [...recurrenceDays];
+    },
+
+    updateTask(id) {
+        const task = this.data.tasks.find(t => t.id === id); if (!task) return;
+        
+        if ((['daily','weekly'].includes(this.selectedRecurrence)) && this.selectedDays.length === 0) {
+            return this.toast('Seleccioná al menos un día de la semana');
+        }
+        
+        task.title = document.getElementById('inp-title').value.trim() || task.title;
+        task.dueDate = document.getElementById('inp-date').value || null;
+        task.dueTime = document.getElementById('inp-time')?.value || null;
+        task.isUrgent = document.getElementById('inp-urgent').checked;
+        task.inFocus = document.getElementById('inp-focus').checked;
+        task.recurrence = this.selectedRecurrence;
+        task.recurrenceDays = (this.selectedRecurrence === 'weekly' || this.selectedRecurrence === 'daily') ? [...this.selectedDays] : [];
+        
+        this.save(); this.closeModal(); this.render(); this.toast('Tarea actualizada');
+    },
+
+    deleteTask(id) { this.data.tasks = this.data.tasks.filter(t => t.id !== id); this.save(); this.closeModal(); this.render(); this.toast('Tarea eliminada'); },
+
+    toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('active'); setTimeout(() => el.classList.remove('active'), 2500); }
+};
+
+document.addEventListener('DOMContentLoaded', () => app.init());
+
+// === PWA: Service Worker Registration ===
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => {
+                console.log('SW registrado:', reg.scope);
+                // Check for updates periodically
+                setInterval(() => reg.update(), 60 * 60 * 1000); // cada hora
+            })
+            .catch(err => console.log('SW error:', err));
+    });
+}
+
+// === PWA: Install Prompt ===
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    showInstallBanner();
+});
+
+function showInstallBanner() {
+    // Don't show if already installed or dismissed recently
+    if (window.matchMedia('(display-mode: standalone)').matches) return;
+    if (localStorage.getItem('sinoptica-install-dismissed')) {
+        const dismissed = parseInt(localStorage.getItem('sinoptica-install-dismissed'));
+        if (Date.now() - dismissed < 7 * 24 * 60 * 60 * 1000) return; // 7 días
+    }
+    
+    const banner = document.createElement('div');
+    banner.id = 'install-banner';
+    banner.innerHTML = `
+        <div style="position:fixed;bottom:calc(var(--nav-height) + 16px);left:16px;right:16px;background:linear-gradient(135deg,#5C3D33,#BD988D);color:white;padding:16px 20px;border-radius:16px;z-index:999;box-shadow:0 8px 24px rgba(92,61,51,0.35);display:flex;align-items:center;gap:14px;animation:slideUp 0.4s ease">
+            <div style="font-size:36px;flex-shrink:0">📲</div>
+            <div style="flex:1">
+                <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;margin-bottom:2px">Instalá Sinóptica</div>
+                <div style="font-size:12px;opacity:0.85">Accedé rápido desde tu pantalla de inicio</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+                <button onclick="installPWA()" style="padding:8px 16px;border:none;background:white;color:#5C3D33;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;font-family:Inter,sans-serif">Instalar</button>
+                <button onclick="dismissInstall()" style="padding:4px 8px;border:none;background:transparent;color:rgba(255,255,255,0.7);font-size:11px;cursor:pointer;font-family:Inter,sans-serif">Ahora no</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(banner);
+}
+
+function installPWA() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(result => {
+        if (result.outcome === 'accepted') {
+            app.toast('¡Sinóptica instalada! 🎉');
+        }
+        deferredPrompt = null;
+        const banner = document.getElementById('install-banner');
+        if (banner) banner.remove();
+    });
+}
+
+function dismissInstall() {
+    localStorage.setItem('sinoptica-install-dismissed', Date.now().toString());
+    const banner = document.getElementById('install-banner');
+    if (banner) banner.remove();
+}
+
+// === PWA: Offline/Online detection ===
+window.addEventListener('online', () => {
+    const offlineBanner = document.getElementById('offline-banner');
+    if (offlineBanner) offlineBanner.remove();
+});
+
+window.addEventListener('offline', () => {
+    if (document.getElementById('offline-banner')) return;
+    const banner = document.createElement('div');
+    banner.id = 'offline-banner';
+    banner.innerHTML = `
+        <div style="position:fixed;top:0;left:0;right:0;background:#C48A50;color:white;padding:8px 16px;text-align:center;z-index:3000;font-size:13px;font-weight:600;font-family:Inter,sans-serif">
+            <i class="ph-bold ph-wifi-slash" style="font-size:14px;margin-right:6px"></i>
+            Sin conexión — tus datos están guardados localmente
+        </div>
+    `;
+    document.body.appendChild(banner);
+});
+
+// === PWA: Update notification ===
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        app.toast('Actualización disponible. Recargá para ver los cambios.');
+    });
+}
+
+</script>
+</body>
+</html>
